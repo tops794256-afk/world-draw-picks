@@ -2,5 +2,11 @@
 <style>body{margin:0;background:#222;display:flex;gap:16px;padding:12px;font-family:sans-serif}
 iframe{border:1px solid #555;background:#fff}</style></head>
 <body>
-<iframe id="f" src="./index.html" width="390" height="844" title="mobile"></iframe>
+<iframe id="f" width="390" height="844" title="mobile"></iframe>
+<script>
+fetch('./index.html').then(r=>r.text()).then(t=>{
+  document.getElementById('f').srcdoc =
+    t.replace('<head>', '<head><base href="https://tops794256-afk.github.io/world-draw-picks/">');
+});
+</script>
 </body></html>
