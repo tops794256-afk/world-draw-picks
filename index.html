@@ -382,7 +382,7 @@
   </div>
 </div>
 
-<script src="data.js?v=162d2b1e38"></script>
+<script src="data.js?v=2b0ac0c88e"></script>
 <script>
 (function(){
   const D = window.PICKS_DATA || null;
@@ -530,7 +530,8 @@
   function drawCard(d){
     const edge = d.edge!=null ? `<span class="edge">${edgeTxt(d.edge)}</span>` : '<span>배당 없음</span>';
     const odds = d.market_odds!=null ? `<b>${dec(d.market_odds)}</b>` : `<b>${dec(d.fair_odds)}</b>`;
-    const strip = oddsStrip({home: d.odds_home, draw: d.odds_draw, away: d.odds_away,
+    const strip = oddsStrip({home: decOr(d.odds_home, d.fair_home), draw: d.odds_draw,
+      away: decOr(d.odds_away, d.fair_away),
       fairDraw: decOr(d.fair_draw, d.fair_odds), hasMarket: d.has_market!=null ? d.has_market : d.market_odds!=null});
     const wait = d.home_draws!=null && d.away_draws!=null
       ? `<span>최근10 무승부 <b>${d.home_draws}</b>·<b>${d.away_draws}</b>회</span>` : '';
@@ -627,7 +628,7 @@
     const rows = (D.recent_results||[]).filter(inScope);
     $('#resmeta').textContent = rows.length ? `${rows.length}경기 · 최신순` : '';
     $('#results').innerHTML = rows.length ? rows.map(resultCard).join('')
-      : `<div class="empty">최근 3일 종료 경기가 이 구간에 없습니다.</div>`;
+      : `<div class="empty">최근 2일 종료 경기가 이 구간에 없습니다.</div>`;
   }
 
   // ---------------- sheet
