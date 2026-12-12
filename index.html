@@ -144,6 +144,17 @@
   .dcard .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--stamp),#E9A23B)}
   .dcard .row{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:7px;font-size:10.5px;color:var(--muted)}
   .dcard .row b{color:var(--ink);font-weight:700}
+  /* 1X2 배당 스트립 — 승·무·패 배당률을 카드 앞쪽에 크게 */
+  .odds3{display:flex;align-items:center;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .odds3 .oi{display:inline-flex;align-items:baseline;gap:4px;border:1px solid var(--line);background:var(--panel2);
+    border-radius:8px;padding:3px 8px 4px;line-height:1}
+  .odds3 .oi i{font-style:normal;font-size:9px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+  .odds3 .oi b{font-family:"Barlow Condensed";font-size:16px;font-weight:600;letter-spacing:.01em}
+  .odds3 .oi.key{border-color:var(--stamp);background:var(--stamp-soft)}
+  .odds3 .oi.key i{color:var(--stamp)}
+  .odds3 .oi.key b{color:var(--stamp)}
+  .odds3 .osrc{margin-left:auto;font-size:9px;letter-spacing:.06em;color:var(--muted);font-weight:700;white-space:nowrap}
+  .odds3 .osrc.fair{color:var(--amber)}
   .dcard .edge{color:var(--green);font-weight:800}
   .dcard .why{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);line-height:1.5}
   .dcard .why span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -165,6 +176,14 @@
   .mrow .line1,.mrow .line2{display:flex;align-items:center;gap:6px;font-size:12.5px;min-width:0}
   .mrow .line2{color:var(--muted);font-weight:500}
   .mrow .line1 .nm,.mrow .line2 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  /* 전 경기 행의 1X2 배당 한 줄 */
+  .mrow .line3{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);
+    font-family:"Barlow Condensed";letter-spacing:.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+  .mrow .line3 b{font-weight:600;color:var(--ink)}
+  .mrow .line3 .d b{color:var(--stamp)}
+  .mrow .line3 .src{font-family:Pretendard;font-size:8.5px;font-weight:800;letter-spacing:.06em;
+    padding:1px 4px;border-radius:4px;border:1px solid var(--line);opacity:.95}
+  .mrow .line3 .src.fair{color:var(--amber);border-color:var(--amber)}
   .mrow .dp{text-align:right;font-family:"Barlow Condensed";font-size:17px;font-weight:600;line-height:1}
   .mrow .dp small{display:block;font-size:8.5px;letter-spacing:.08em;color:var(--muted);font-family:Pretendard;margin-top:3px}
   .mrow.hot .dp{color:var(--stamp)}
@@ -245,6 +264,13 @@
   .dtab tbody tr:last-child td,.dtab tbody tr:last-child th{border-bottom:0}
   .dtab .tname{display:flex;align-items:center;gap:4px;min-width:0}
   .dtab .tname .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 배당 분석 표 — 마켓·시장배당·시장확률·공정배당·모델확률·가치 */
+  table.dtab.odds th:first-child,table.dtab.odds td:first-child{width:23%}
+  table.dtab.odds th,table.dtab.odds td{padding:6px 3px;font-size:10.5px}
+  table.dtab.odds td .sub{display:block;font-size:8.5px;color:var(--muted);font-family:Pretendard;margin-top:1px}
+  table.dtab.odds td .fb{font-size:8px;font-weight:800;color:var(--amber);letter-spacing:.04em;margin-left:2px}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;color:var(--muted);margin:2px 0 8px}
+  .legend b{color:var(--ink)}
   .dlab{font-size:10px;color:var(--muted);label}
   .fm{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;border-radius:4px;
     font-size:9.5px;font-weight:800;font-style:normal;margin-right:2px}
@@ -265,7 +291,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">WORLD DRAW PICKS · 31개 리그 무승부 전용</div>
+    <div class="eyebrow">WORLD DRAW PICKS · 55개 리그 무승부 전용</div>
     <div class="brandrow">
       <div class="brand">세계스포츠픽<b>무승부</b></div>
       <div class="gen">분석 갱신<br><b id="gen">–</b></div>
@@ -284,7 +310,7 @@
     </div>
     <div class="side">
       <dl class="stat"><dt>누적 적중</dt><dd id="kpilive">–</dd></dl>
-      <dl class="stat"><dt>오늘 후보</dt><dd id="kpidraw">–</dd></dl>
+      <dl class="stat"><dt>구간 후보</dt><dd id="kpidraw">–</dd></dl>
       <dl class="stat"><dt>분석 경기</dt><dd id="kpimatch">–</dd></dl>
       <dl class="stat"><dt>수집 리그</dt><dd id="kpileague">–</dd></dl>
     </div>
@@ -313,15 +339,15 @@
 
   <section id="sec-draw">
     <div class="shead"><h2>무승부 픽</h2><div class="rule"></div><div class="meta" id="drawmeta"></div></div>
-    <p class="sdesc"><b>오직 무승부만</b> 봅니다. 모델 무승부 확률 <b>26% 이상</b>인 경기를 개수 제한 없이 모두 올리고,
+    <p class="sdesc"><b>오직 무승부만</b> 봅니다. 오늘부터 3일 뒤까지 4일치 가운데 모델 무승부 확률 <b>26% 이상</b>인 경기를 개수 제한 없이 모두 올리고,
       무승부 확률 · 기대 득점차 · 저득점 성향 · 시장 무승부 배당 대비 가치를 합친 적합도 순으로 줄 세웁니다.
-      카드를 누르면 왜 이 경기가 무승부 후보인지 상세 분석이 열립니다.</p>
+      카드의 <b>승·무·패 배당률</b>은 시장 배당(없으면 공정 배당)이고, 누르면 상세 분석이 열립니다.</p>
     <div class="draws" id="draws"></div>
   </section>
 
   <section id="sec-all">
     <div class="shead"><h2>전 경기</h2><div class="rule"></div><div class="meta" id="allmeta"></div></div>
-    <p class="sdesc">분석 구간의 모든 경기입니다. 오른쪽 숫자가 모델 무승부 확률, <b style="color:var(--stamp)">26% 이상</b>은 붉게 표시됩니다.</p>
+    <p class="sdesc">분석 구간의 모든 경기입니다. 줄마다 <b>승·무·패 배당률</b>(시장 배당, 없으면 공정 배당)이 붙고, 오른쪽 숫자가 모델 무승부 확률, <b style="color:var(--stamp)">26% 이상</b>은 붉게 표시됩니다.</p>
     <div id="allgames"></div>
   </section>
 
@@ -356,13 +382,13 @@
   </div>
 </div>
 
-<script src="data.js?v=609add60d0"></script>
+<script src="data.js?v=162d2b1e38"></script>
 <script>
 (function(){
   const D = window.PICKS_DATA || null;
   const $ = (s)=>document.querySelector(s);
   const S = { tab:'draw', area:'all', league:'' };
-  const AREAS = [['all','전체'],['europe','유럽'],['uefa','UEFA'],['americas','미주'],['asia','아시아']];
+  const AREAS = [['all','전체'],['europe','유럽'],['uefa','UEFA'],['americas','미주'],['asia','아시아'],['africa','아프리카']];
   const SPR = (D && D.logos) ? D.logos : {sprite:'logos/sprite.png', cell:64, cols:16, rows:40};
   const MINP = (D && D.summary && D.summary.draw_min_prob) || 0.26;
 
@@ -488,9 +514,24 @@
   });
 
   // ---------------- draw cards
+  const decOr = (a,b)=> (a!=null?a:b);
+  function oddsStrip(o){
+    // o = {home, draw, away, fairHome, fairDraw, fairAway, hasMarket}
+    const cell = (label, price, key)=> price==null
+      ? `<span class="oi${key}"><i>${label}</i><b>–</b></span>`
+      : `<span class="oi${key}"><i>${label}</i><b>${dec(price)}</b></span>`;
+    return `<div class="odds3">`
+      + cell('승', o.home, '')
+      + cell('무', decOr(o.draw, o.fairDraw), ' key')
+      + cell('패', o.away, '')
+      + `<span class="osrc${o.hasMarket?'':' fair'}">${o.hasMarket?'시장 배당':'공정 배당(모델)'}</span>`
+      + `</div>`;
+  }
   function drawCard(d){
     const edge = d.edge!=null ? `<span class="edge">${edgeTxt(d.edge)}</span>` : '<span>배당 없음</span>';
     const odds = d.market_odds!=null ? `<b>${dec(d.market_odds)}</b>` : `<b>${dec(d.fair_odds)}</b>`;
+    const strip = oddsStrip({home: d.odds_home, draw: d.odds_draw, away: d.odds_away,
+      fairDraw: decOr(d.fair_draw, d.fair_odds), hasMarket: d.has_market!=null ? d.has_market : d.market_odds!=null});
     const wait = d.home_draws!=null && d.away_draws!=null
       ? `<span>최근10 무승부 <b>${d.home_draws}</b>·<b>${d.away_draws}</b>회</span>` : '';
     return `<article class="dcard" data-key="${esc(d.game_key)}" role="button" tabindex="0" aria-label="${esc(d.home)} 대 ${esc(d.away)} 상세 분석">
@@ -509,10 +550,9 @@
         </div>
       </div>
       <div class="bar"><i style="width:${Math.min(100,(d.draw_prob||0)*100).toFixed(1)}%"></i></div>
+      ${strip}
       <div class="row">
         <span>예상 <b>${esc(d.expected_score||'–')}</b></span>
-        <span>공정 <b>${dec(d.fair_odds)}</b></span>
-        <span>시장 ${odds}</span>
         ${edge}
         ${wait}
       </div>
@@ -530,11 +570,17 @@
   // ---------------- all matches
   function matchRow(m){
     const hot = (m.model && m.model.draw || 0) >= MINP;
+    const one = ((m.market||{})['1x2'])||{};
+    const md = m.model||{};
+    const mk = !!(one.home || one.draw || one.away);
+    const price = (k, p)=> (one[k] && one[k].decimal!=null) ? dec(one[k].decimal)
+      : (p!=null ? dec(1/p) : '–');
     return `<div class="mrow${hot?' hot':''}" data-key="${esc(m.game_key)}" role="button" tabindex="0">
       <div class="tm2">${when(m.start_kst,false)}</div>
       <div class="tt">
         <div class="line1">${badge(m.home_logo,17,m.home,m.home_color)}<span class="nm">${esc(m.home)}</span></div>
         <div class="line2">${badge(m.away_logo,17,m.away,m.away_color)}<span class="nm">${esc(m.away)}</span></div>
+        <div class="line3"><span>승 <b>${price('home', md.home_win)}</b></span><span class="d">무 <b>${price('draw', md.draw)}</b></span><span>패 <b>${price('away', md.away_win)}</b></span><span class="src${mk?'':' fair'}">${mk?'시장':'공정'}</span></div>
       </div>
       <div class="dp">${pct(m.model&&m.model.draw,0)}<small>무승부</small></div>
     </div>`;
@@ -632,35 +678,50 @@
   function oddsSection(m){
     const md = m.model||{}, mkt = m.market||{};
     const one = mkt['1x2']||{};
-    const hasMarket = !!one.home || !!one.draw || !!one.away;
+    const hasMarket = !!(one.home || one.draw || one.away);
     const rows = [];
-    const cell = (v)=> v==null?'<td class="na">–</td>':`<td>${v}</td>`;
-    const mCell = (o)=> (!o||o.decimal==null) ? '<td class="na">미연동</td>'
-      : `<td>${dec(o.decimal)}<br><span style="font-size:9px;color:var(--muted)">${prob1(o.fair)}</span></td>`;
-    const eCell = (e)=> e==null ? '<td class="na">–</td>'
-      : `<td style="color:${e>0?'var(--green)':'var(--stamp)'};font-weight:700">${edgeTxt(e)}</td>`;
-    [['home','홈 승',md.home_win],['draw','무승부',md.draw],['away','원정 승',md.away_win]].forEach(([k,label,p])=>{
-      const o = one[k]||{};
-      rows.push(`<tr${k==='draw'?' style="background:var(--stamp-soft)"':''}><th>${label}</th>${mCell(o)}${cell(p!=null?prob1(p):'–')}${eCell(o.fair!=null&&p!=null?p-o.fair:null)}${cell(p?dec(1/p):'–')}</tr>`);
-    });
+    const fairOf = (p)=> (p!=null && p>0) ? dec(1/p) : null;
+    const oline = (label, o, p, highlight)=>{
+      o = o || {};
+      const mdec = o.decimal!=null ? dec(o.decimal) : null;
+      const mprob = o.fair!=null ? prob1(o.fair) : (o.implied!=null ? prob1(o.implied) : null);
+      const fdec = fairOf(p);
+      const edge = (o.fair!=null && p!=null) ? p-o.fair : null;
+      const marketCell = mdec!=null
+        ? `${mdec}<span class="sub">${mprob||'–'}</span>`
+        : `${fdec||'–'}<span class="sub">공정배당<span class="fb">모델</span></span>`;
+      return `<tr${highlight?' style="background:var(--stamp-soft)"':''}><th>${label}</th>`
+        + `<td>${marketCell}</td>`
+        + `<td>${mprob||'–'}</td>`
+        + `<td>${fdec||'–'}</td>`
+        + `<td>${p!=null?prob1(p):'–'}</td>`
+        + `<td style="color:${edge==null?'var(--muted)':(edge>0?'var(--green)':'var(--stamp)')};font-weight:700">`
+        + `${edge==null?'–':edgeTxt(edge)}</td></tr>`;
+    };
+    rows.push(oline('홈 승', one.home, md.home_win, false));
+    rows.push(oline('무승부', one.draw, md.draw, true));
+    rows.push(oline('원정 승', one.away, md.away_win, false));
     const tot = mkt.total||{};
-    let line = tot.line!=null?tot.line:2.5, key=String(line);
-    if(md.totals && !(key in md.totals)){
+    let line = tot.line!=null?tot.line:2.5, tkey=String(line);
+    if(md.totals && !(tkey in md.totals)){
       const ks = Object.keys(md.totals);
-      if(ks.length){ key = ks.sort((a,b)=>Math.abs(Number(a)-line)-Math.abs(Number(b)-line))[0]; line = Number(key); }
+      if(ks.length){ tkey = ks.sort((a,b)=>Math.abs(Number(a)-line)-Math.abs(Number(b)-line))[0]; line = Number(tkey); }
     }
-    const tp = md.totals ? md.totals[key] : null;
+    const tp = md.totals ? md.totals[tkey] : null;
     if(tp){
-      rows.push(`<tr><th>오버 ${line}</th>${mCell(tot.over)}${cell(prob1(tp[0]))}${eCell(tot.over&&tot.over.fair!=null?tp[0]-tot.over.fair:null)}${cell(dec(1/tp[0]))}</tr>`);
-      rows.push(`<tr><th>언더 ${line}</th>${mCell(tot.under)}${cell(prob1(tp[1]))}${eCell(tot.under&&tot.under.fair!=null?tp[1]-tot.under.fair:null)}${cell(dec(1/tp[1]))}</tr>`);
+      rows.push(oline(`오버 ${line}`, tot.over, tp[0], false));
+      rows.push(oline(`언더 ${line}`, tot.under, tp[1], false));
     }
     const rho = md.rho!=null ? ` · ρ ${md.rho>0?'+':''}${md.rho}` : '';
-    return `<div class="dsec"><h3>배당 분석</h3>
-      <table class="dtab"><thead><tr><th>마켓</th><th>시장</th><th>모델</th><th>가치</th><th>공정</th></tr></thead>
+    return `<div class="dsec"><h3>배당 · 배당률 분석</h3>
+      <div class="legend"><span><b>시장 배당</b> ESPN·DraftKings 1X2·토탈</span>
+        <span><b>공정 배당</b> 모델 확률의 역수</span>
+        <span><b>가치</b> 모델 확률 − 시장 확률</span></div>
+      <table class="dtab odds"><thead><tr><th>마켓</th><th>시장 배당</th><th>시장 확률</th><th>공정 배당</th><th>모델 확률</th><th>가치</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table>
       <div class="dnote">${hasMarket
-        ? '시장 확률은 마진을 제거한 값(공정 확률), 가치 = 모델 확률 − 시장 확률입니다.'
-        : '이 리그는 공개 배당이 없어 모델 확률·공정배당만 표시합니다.'}
+        ? '시장 확률은 마진을 제거한 값(공정 확률), 가치 = 모델 확률 − 시장 확률입니다. 배당은 소수점(decimal) 기준입니다.'
+        : '이 리그는 공개 배당이 없어 시장 칸을 모델 공정 배당으로 대신 채웠습니다(공정 표시).'}
         산출 근거: Dixon-Coles 기대득점 ${f2(md.lam_home)} : ${f2(md.lam_away)} (합 ${f2(md.expected_goals)}골)${rho} · 반감기 240일 시간감쇠 적합 · 표본 ${md.sample!=null?md.sample:'–'}경기</div>
     </div>`;
   }
@@ -753,11 +814,20 @@
       <div class="dsub">${esc(m.venue||'홈구장')} · 90분 정규시간 기준</div>`);
 
     const dd = ((m.market||{})['1x2']||{}).draw||{};
+    const one = ((m.market||{})['1x2']||{});
     const edge = dd.fair!=null ? (md.draw||0)-dd.fair : null;
+    const px = (k)=> (one[k]&&one[k].decimal!=null) ? dec(one[k].decimal) : null;
+    const mc = md.draw ? dec(1/md.draw) : null;
+    const winPx = [px('home'), px('draw'), px('away')];
+    const winTxt = winPx.every(v=>v!=null)
+      ? `<b>${winPx[0]} / ${winPx[1]} / ${winPx[2]}</b> <span style="opacity:.75">(승/무/패 · 시장)</span>`
+      : `<b>${mc||'–'}</b> <span style="opacity:.75">(무승부 · 공정배당)</span>`;
     out.push(`<div class="dhero">
       <div><div class="k">모델 무승부</div><div class="big">${pct(md.draw,1)}<small>%</small></div></div>
-      <div class="l">시장 무승부 <b>${dd.fair!=null?prob1(dd.fair):'배당 없음'}</b>${dd.decimal!=null?` (${dec(dd.decimal)})`:''} ·
-        가치 <b style="color:${edge!=null&&edge>0?'var(--green)':'var(--stamp)'}">${edge==null?'–':edgeTxt(edge)}</b><br>
+      <div class="l">1X2 배당 ${winTxt}<br>
+        무승부 배당 <b>${dd.decimal!=null?dec(dd.decimal):(mc||'–')}</b>${dd.decimal!=null?' (시장)':' (공정)'}
+        · 시장 확률 <b>${dd.fair!=null?prob1(dd.fair):'–'}</b> · 공정 <b>${mc||'–'}</b>
+        · 가치 <b style="color:${edge!=null&&edge>0?'var(--green)':'var(--stamp)'}">${edge==null?'공정배당':edgeTxt(edge)}</b><br>
         예상 스코어 <b>${esc(bestScoreText(md)||'–')}</b> · 기대 득점 <b>${f2(md.lam_home)} : ${f2(md.lam_away)}</b> · 합 <b>${f2(md.expected_goals)}골</b></div>
     </div>`);
 
