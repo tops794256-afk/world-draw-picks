@@ -168,10 +168,10 @@
   .lghead .nm{font-weight:800;color:var(--ink);letter-spacing:.01em}
   .lghead .ct{margin-left:auto;font-family:"Barlow Condensed";font-size:12px}
   .mrows{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
-  .mrow{display:grid;grid-template-columns:44px 1fr 52px;gap:2px 8px;align-items:center;padding:9px 10px;
+  .mrow{display:grid;grid-template-columns:56px 1fr 52px;gap:2px 8px;align-items:center;padding:9px 10px;
     border-bottom:1px solid var(--line);cursor:pointer;min-width:0}
   .mrow:last-child{border-bottom:0}
-  .mrow .tm2{font-family:"JetBrains Mono";font-size:10px;color:var(--muted);line-height:1.3}
+  .mrow .tm2{font-family:"JetBrains Mono";font-size:10px;color:var(--muted);line-height:1.3;white-space:nowrap}
   .mrow .tt{min-width:0;display:flex;flex-direction:column;gap:2px}
   .mrow .line1,.mrow .line2{display:flex;align-items:center;gap:6px;font-size:12.5px;min-width:0}
   .mrow .line2{color:var(--muted);font-weight:500}
@@ -339,10 +339,10 @@
 
   <section id="sec-draw">
     <div class="shead"><h2>무승부 픽</h2><div class="rule"></div><div class="meta" id="drawmeta"></div></div>
-    <p class="sdesc"><b>오직 무승부만</b> 봅니다. 오늘부터 3일 뒤까지 4일치 가운데 모델 무승부 확률 <b>26% 이상</b>인 경기를 개수 제한 없이 모두 올리고,
-      무승부 확률 · 기대 득점차 · 저득점 성향 · 시장 무승부 배당 대비 가치를 합친 적합도 순으로 줄 세웁니다.
+    <p class="sdesc"><b>오직 무승부만</b> 봅니다. 오늘부터 3일 뒤까지 4일치 가운데 모델 무승부 확률 <b>26% 이상</b>인 경기를 개수 제한 없이 모두 올립니다.
       카드의 <b>승·무·패 배당률</b>은 시장 배당(없으면 공정 배당)이고, 누르면 상세 분석이 열립니다.</p>
-    <div class="draws" id="draws"></div>
+    <div class="chips" id="drawsort" style="margin-bottom:10px"></div>
+    <div id="draws"></div>
   </section>
 
   <section id="sec-all">
@@ -387,7 +387,8 @@
 (function(){
   const D = window.PICKS_DATA || null;
   const $ = (s)=>document.querySelector(s);
-  const S = { tab:'draw', area:'all', league:'' };
+  const S = { tab:'draw', area:'all', league:'', drawSort:'league' };
+  const DRAW_SORTS = [['league','리그별 (시간순)'],['time','전체 시간순'],['rank','적합도순']];
   const AREAS = [['all','전체'],['europe','유럽'],['uefa','UEFA'],['americas','미주'],['asia','아시아'],['africa','아프리카']];
   const SPR = (D && D.logos) ? D.logos : {sprite:'logos/sprite.png', cell:64, cols:16, rows:40};
   const MINP = (D && D.summary && D.summary.draw_min_prob) || 0.26;
@@ -410,6 +411,10 @@
     const hm = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`;
     if(withDate===false) return hm;
     return `${t.getMonth()+1}/${t.getDate()}(${wd[t.getDay()]}) ${hm}`;
+  }
+  function when2(iso){
+    const t = new Date(iso);
+    return `${t.getMonth()+1}/${t.getDate()}(${wd[t.getDay()]})<br>${pad2(t.getHours())}:${pad2(t.getMinutes())}`;
   }
   function mk(idx, size){
     if(idx==null) return '';
@@ -540,7 +545,7 @@
       <div class="top">
         <span class="rank">${d.rank}</span>
         <span class="lg">${esc(d.league_name||d.league)}</span>
-        <span class="when">${when(d.start_kst,false)}</span>
+        <span class="when">${when(d.start_kst)}</span>
       </div>
       <div class="teams">
         <div class="t1">${badge(d.home_logo,22,d.home,d.home_color)}<span class="nm">${esc(d.home)}</span></div>
@@ -561,11 +566,50 @@
       <div class="go">상세 분석 <span aria-hidden="true">›</span></div>
     </article>`;
   }
+  function renderDrawSort(){
+    $('#drawsort').innerHTML = DRAW_SORTS.map(([k,label])=>{
+      const on = S.drawSort===k ? ' on' : '';
+      return `<button class="chip${on}" data-dsort="${k}" type="button">${label}</button>`;
+    }).join('');
+  }
+  $('#drawsort').addEventListener('click', (e)=>{
+    const b = e.target.closest('[data-dsort]'); if(!b) return;
+    S.drawSort = b.dataset.dsort; renderDrawSort(); renderDraws();
+  });
+  renderDrawSort();
+
   function renderDraws(){
     const rows = (D.draw_picks||[]).filter(inScope);
     $('#drawmeta').textContent = `${rows.length}경기`;
-    $('#draws').innerHTML = rows.length ? rows.map(drawCard).join('')
-      : `<div class="empty">이 구간·이 리그에는 무승부 확률 ${Math.round(MINP*100)}% 이상인 경기가 없습니다.</div>`;
+    if(!rows.length){
+      $('#draws').innerHTML = `<div class="empty">이 구간·이 리그에는 무승부 확률 ${Math.round(MINP*100)}% 이상인 경기가 없습니다.</div>`;
+      return;
+    }
+    if(S.drawSort==='time'){
+      const sorted = rows.slice().sort((a,b)=> (a.start_kst||'').localeCompare(b.start_kst||'') || (a.rank||999)-(b.rank||999));
+      $('#draws').innerHTML = `<div class="draws">${sorted.map(drawCard).join('')}</div>`;
+      return;
+    }
+    if(S.drawSort==='rank'){
+      const sorted = rows.slice().sort((a,b)=> (a.rank||999)-(b.rank||999));
+      $('#draws').innerHTML = `<div class="draws">${sorted.map(drawCard).join('')}</div>`;
+      return;
+    }
+    // 리그별 (각 리그 안은 시간순, 리그 블록은 가장 빠른 경기 시간순)
+    const by = {};
+    rows.forEach(d=>{ (by[d.league_key] = by[d.league_key]||[]).push(d); });
+    const keys = Object.keys(by).sort((a,b)=>{
+      const ta = by[a].map(x=>x.start_kst||'').sort()[0] || '';
+      const tb = by[b].map(x=>x.start_kst||'').sort()[0] || '';
+      return ta.localeCompare(tb) || by[b].length - by[a].length;
+    });
+    $('#draws').innerHTML = keys.map(k=>{
+      const list = by[k].slice().sort((a,b)=> (a.start_kst||'').localeCompare(b.start_kst||'') || (a.rank||999)-(b.rank||999));
+      return `<div class="lgblock">
+        <div class="lghead"><span class="nm">${esc(leagueName(k))}</span><span class="ct">${list.length}경기</span></div>
+        <div class="draws">${list.map(drawCard).join('')}</div>
+      </div>`;
+    }).join('');
   }
 
   // ---------------- all matches
@@ -577,7 +621,7 @@
     const price = (k, p)=> (one[k] && one[k].decimal!=null) ? dec(one[k].decimal)
       : (p!=null ? dec(1/p) : '–');
     return `<div class="mrow${hot?' hot':''}" data-key="${esc(m.game_key)}" role="button" tabindex="0">
-      <div class="tm2">${when(m.start_kst,false)}</div>
+      <div class="tm2">${when2(m.start_kst)}</div>
       <div class="tt">
         <div class="line1">${badge(m.home_logo,17,m.home,m.home_color)}<span class="nm">${esc(m.home)}</span></div>
         <div class="line2">${badge(m.away_logo,17,m.away,m.away_color)}<span class="nm">${esc(m.away)}</span></div>
