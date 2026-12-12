@@ -223,23 +223,34 @@
   .sheet.on{display:block}
   .sheet-bg{position:absolute;inset:0;background:rgba(20,14,8,.55);opacity:0;transition:opacity .18s}
   .sheet.on .sheet-bg{opacity:1}
-  .sheet-card{position:absolute;left:0;right:0;bottom:0;max-height:93vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  .sheet-card{position:absolute;left:0;right:0;bottom:0;max-height:calc(82vh - env(safe-area-inset-top));
+    display:flex;flex-direction:column;overflow:hidden;
     background:var(--paper);border-top:1px solid var(--line2);border-radius:18px 18px 0 0;transform:translateY(14px);
-    opacity:.6;transition:transform .2s,opacity .2s;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+    opacity:.6;transition:transform .2s,opacity .2s}
   .sheet.on .sheet-card{transform:none;opacity:1}
   @media(min-width:760px){
-    .sheet-card{left:50%;right:auto;bottom:auto;top:50%;width:660px;max-height:88vh;border-radius:16px;border:1px solid var(--line2);
+    .sheet-card{left:50%;right:auto;bottom:auto;top:50%;width:660px;max-height:86vh;border-radius:16px;border:1px solid var(--line2);
       transform:translate(-50%,-48%);box-shadow:0 24px 60px rgba(0,0,0,.5)}
     .sheet.on .sheet-card{transform:translate(-50%,-50%)}
   }
-  .shtop{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);
-    padding:8px 12px 8px}
+  .shtop{flex:0 0 auto;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);
+    padding:9px 14px}
   .shrow{display:flex;align-items:center;gap:9px}
-  .shback{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);
-    color:var(--ink);font-family:Pretendard;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer}
-  .shback .ar{font-size:14px;line-height:1}
+  .shback{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 15px 0 12px;
+    border:1.5px solid var(--stamp);background:var(--stamp);color:#fff;font-family:Pretendard;
+    font-size:14px;font-weight:800;border-radius:999px;cursor:pointer;box-shadow:0 3px 10px -3px rgba(0,0,0,.35)}
+  .shback .ar{font-size:16px;line-height:1;font-weight:900}
+  .shback:active{transform:translateY(1px);filter:brightness(.92)}
   .shrow-t{margin-left:auto;font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:800}
-  #sheetBody{padding:12px 14px 0}
+  #sheetBody{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:12px 14px calc(86px + env(safe-area-inset-bottom))}
+  .fab-back{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:120;
+    display:none;align-items:center;gap:6px;min-height:44px;padding:0 18px 0 14px;border-radius:999px;
+    border:1.5px solid var(--stamp);background:var(--stamp);color:#fff;font-family:Pretendard;
+    font-size:14.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.38)}
+  .fab-back .ar{font-size:17px;line-height:1;font-weight:900}
+  .fab-back:active{transform:translateY(1px);filter:brightness(.92)}
+  .sheet.on .fab-back{display:inline-flex}
   .dtop{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--muted);flex-wrap:wrap}
   .dchip{border:1px solid var(--line);background:var(--panel);padding:2px 7px;border-radius:6px;font-weight:700;color:var(--ink)}
   .dtime{margin-left:auto;font-family:"JetBrains Mono";font-size:10px}
@@ -379,6 +390,9 @@
       </div>
       <div id="sheetBody"></div>
     </div>
+    <button type="button" class="fab-back" id="sheetFabBack" aria-label="뒤로가기 — 상세 분석 닫기">
+      <span class="ar" aria-hidden="true">←</span><span>뒤로가기</span>
+    </button>
   </div>
 </div>
 
@@ -925,6 +939,7 @@
     if(sheetReturn && sheetReturn.focus) sheetReturn.focus({preventScroll:true});
   }
   document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  document.getElementById('sheetFabBack').addEventListener('click', closeSheet);
   SHEET.addEventListener('click', (e)=>{ if(e.target.hasAttribute('data-close')) closeSheet(); });
   document.addEventListener('keydown', (e)=>{
     if(e.key==='Escape' && SHEET.classList.contains('on')) closeSheet();
