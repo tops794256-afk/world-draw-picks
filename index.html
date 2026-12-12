@@ -120,6 +120,13 @@
     vertical-align:middle;box-shadow:0 0 0 1px rgba(80,60,30,.14)}
   .tm{display:inline-flex;align-items:center;gap:6px;min-width:0}
   .tm .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 팀 순위 배지 — 시즌 경기 로그로 계산한 리그 순위 */
+  .rk{flex:0 0 auto;display:inline-block;font-size:8.5px;font-weight:800;line-height:1;letter-spacing:0;
+    padding:2px 4px 2px 3px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);font-variant-numeric:tabular-nums}
+  .rk.top{background:var(--stamp-soft);border-color:var(--stamp);color:var(--stamp)}
+  .rk.na{opacity:.45}
+  .mrow .line1 .rk,.mrow .line2 .rk{font-size:8px;padding:1px 3px}
 
   /* ---------- draw card ---------- */
   .draws{display:grid;gap:10px}
@@ -396,7 +403,7 @@
   </div>
 </div>
 
-<script src="data.js?v=3e11e93831"></script>
+<script src="data.js?v=92d53acc96"></script>
 <script>
 (function(){
   const D = window.PICKS_DATA || null;
@@ -445,6 +452,9 @@
       `display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(s*0.5)}px;font-weight:800">${esc(ch)}</span>`;
   }
   const teamLine = (n, logo, size, color)=> `<span class="tm">${badge(logo,size||24,n,color)}<span class="nm">${esc(n)}</span></span>`;
+  // 순위 배지 — 1~3위는 붉게. 값이 없으면 아무것도 그리지 않는다
+  const rankPill = (r, of)=> (r==null || !r) ? ''
+    : `<span class="rk${r<=3?' top':''}" title="${r}위${of?'/'+of+'팀':''}">${r}위</span>`;
 
   // ---------------- header + KPI
   const sum = D.summary || {};
@@ -564,8 +574,8 @@
         <span class="when">${when(d.start_kst)}</span>
       </div>
       <div class="teams">
-        <div class="t1">${badge(d.home_logo,22,d.home,d.home_color)}<span class="nm">${esc(d.home)}</span></div>
-        <div class="t2">${badge(d.away_logo,22,d.away,d.away_color)}<span class="nm">${esc(d.away)}</span></div>
+        <div class="t1">${badge(d.home_logo,22,d.home,d.home_color)}${rankPill(d.home_rank,d.home_rank_of)}<span class="nm">${esc(d.home)}</span></div>
+        <div class="t2">${badge(d.away_logo,22,d.away,d.away_color)}${rankPill(d.away_rank,d.away_rank_of)}<span class="nm">${esc(d.away)}</span></div>
         <div class="prob">
           <div class="p">${pct(d.draw_prob,1)}<small>%</small></div>
           <div class="lab">무승부 확률</div>
@@ -639,8 +649,8 @@
     return `<div class="mrow${hot?' hot':''}" data-key="${esc(m.game_key)}" role="button" tabindex="0">
       <div class="tm2">${when2(m.start_kst)}</div>
       <div class="tt">
-        <div class="line1">${badge(m.home_logo,17,m.home,m.home_color)}<span class="nm">${esc(m.home)}</span></div>
-        <div class="line2">${badge(m.away_logo,17,m.away,m.away_color)}<span class="nm">${esc(m.away)}</span></div>
+        <div class="line1">${badge(m.home_logo,17,m.home,m.home_color)}${rankPill(m.home_rank,m.home_rank_of)}<span class="nm">${esc(m.home)}</span></div>
+        <div class="line2">${badge(m.away_logo,17,m.away,m.away_color)}${rankPill(m.away_rank,m.away_rank_of)}<span class="nm">${esc(m.away)}</span></div>
         <div class="line3"><span>승 <b>${price('home', md.home_win)}</b></span><span class="d">무 <b>${price('draw', md.draw)}</b></span><span>패 <b>${price('away', md.away_win)}</b></span><span class="src${mk?'':' fair'}">${mk?'시장':'공정'}</span></div>
       </div>
       <div class="dp">${pct(m.model&&m.model.draw,0)}<small>무승부</small></div>
@@ -852,16 +862,24 @@
   function rankSection(m){
     const d = m.detail||{};
     const r = d.rank;
-    if(!r || (!r.home && !r.away)) return '';
-    const row = (logo, name, x, color)=>{
-      if(!x) return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td class="na">–</td><td class="na">–</td><td class="na">–</td></tr>`;
-      const rk = (x.group?x.group+' ':'') + x.rank + '위' + (x.of?'/'+x.of:'');
-      return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td>${rk}</td><td>${esc(recordKo(x.record))}</td><td>${esc(x.streak||'–')}</td></tr>`;
+    const hr = m.home_rank, ar = m.away_rank;
+    if(hr==null && ar==null && (!r || (!r.home && !r.away))) return '';
+    const gd = (v)=> (v==null?'–':(v>0?'+':'')+v);
+    const row = (logo, name, rank, side, color)=>{
+      const off = (r && r[side]) || {};
+      const pts = off.points!=null ? off.points : '–';
+      const rec = off.record ? recordKo(off.record) : '–';
+      const g = off.gd!=null ? gd(off.gd) : '–';
+      const offRank = off.official_rank!=null ? `${off.official_rank}위` : '–';
+      return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th>`
+        + `<td>${rank!=null?`<b>${rank}위</b>${off.of?'<span class="sub">/'+off.of+'</span>':''}`:'–'}</td>`
+        + `<td>${pts}</td><td>${esc(rec)}</td><td>${g}</td><td>${offRank}</td></tr>`;
     };
     return `<div class="dsec"><h3>리그 순위</h3>
-      <table class="dtab"><thead><tr><th>팀</th><th>순위</th><th>전적</th><th>최근</th></tr></thead>
-      <tbody>${row(m.home_logo,m.home,r.home,m.home_color)}${row(m.away_logo,m.away,r.away,m.away_color)}</tbody></table>
-      <div class="dnote" style="border:0;padding-top:0">${esc(r.source||'ESPN 순위')} · 실행 시점 기준</div></div>`;
+      <table class="dtab odds" style="table-layout:auto"><thead><tr><th>팀</th><th>순위</th><th>승점</th><th>전적</th><th>득실</th><th>공식</th></tr></thead>
+      <tbody>${row(m.home_logo,m.home,hr,'home',m.home_color)}${row(m.away_logo,m.away,ar,'away',m.away_color)}</tbody></table>
+      <div class="dnote" style="border:0;padding-top:0">${esc((r&&r.note)||m.standings_note||'승 3 · 무 1 · 패 0 → 득실차 → 다득점')}
+        · 순위는 이 리그 시즌 경기 로그로 계산 · 공식은 공개 순위표(ESPN)가 있을 때만 표시</div></div>`;
   }
 
   function detailHTML(m){
@@ -976,4 +994,4 @@
 </script>
 </body>
 </html>
-<!-- wdp-data 2026-12-12T14:11:28+09:00 -->
+<!-- wdp-data 2026-12-12T15:02:24+09:00 -->
