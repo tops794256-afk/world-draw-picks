@@ -65,6 +65,14 @@
   @media(max-width:420px){
     .board{grid-template-columns:1fr}
     .board .main{border-right:0;border-bottom:1px solid var(--line)}
+    .board .side{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px}
+    .board .side .stat{flex-direction:column;align-items:flex-start;gap:3px}
+    .board .side .stat dt{font-size:10px}
+    .board .side .stat dd{margin:0;font-size:23px}
+    .board .foot{flex-wrap:wrap;row-gap:5px}
+    .board .foot .bar{flex:1 0 100%;order:3}
+    .brand{font-size:25px}
+    .gen{font-size:10px}
   }
 
   /* ---------- rule ---------- */
@@ -226,7 +234,7 @@
   .dtab th,.dtab td{padding:6px 4px;font-size:11px;text-align:right;border-bottom:1px solid var(--line);
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dtab th{color:var(--muted);font-weight:700;font-size:10px;letter-spacing:.02em}
-  .dtab th:first-child,.dtab td:first-child{text-align:left;width:34%;white-space:normal;overflow-wrap:anywhere}
+  .dtab th:first-child,.dtab td:first-child{text-align:left;width:31%;white-space:normal;overflow-wrap:anywhere}
   .dtab td.na{color:var(--muted);font-weight:400}
   .dtab tbody tr:last-child td,.dtab tbody tr:last-child th{border-bottom:0}
   .dtab .tname{display:flex;align-items:center;gap:4px;min-width:0}
@@ -639,7 +647,7 @@
     }
     const rho = md.rho!=null ? ` · ρ ${md.rho>0?'+':''}${md.rho}` : '';
     return `<div class="dsec"><h3>배당 분석</h3>
-      <table class="dtab"><thead><tr><th>마켓</th><th>시장 배당·확률</th><th>모델</th><th>가치</th><th>공정</th></tr></thead>
+      <table class="dtab"><thead><tr><th>마켓</th><th>시장</th><th>모델</th><th>가치</th><th>공정</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table>
       <div class="dnote">${hasMarket
         ? '시장 확률은 마진을 제거한 값(공정 확률), 가치 = 모델 확률 − 시장 확률입니다.'
