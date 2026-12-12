@@ -4,7 +4,7 @@ iframe{border:1px solid #555;background:#fff}</style></head>
 <body>
 <iframe id="f" width="390" height="844" title="mobile"></iframe>
 <script>
-fetch('./index.html').then(r=>r.text()).then(t=>{
+fetch('./index.html?t='+Date.now(), {cache:'no-store'}).then(r=>r.text()).then(t=>{
   document.getElementById('f').srcdoc =
     t.replace('<head>', '<head><base href="https://tops794256-afk.github.io/world-draw-picks/">');
 });
