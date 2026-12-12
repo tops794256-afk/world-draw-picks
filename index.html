@@ -82,7 +82,7 @@
   .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11.5px;
     font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
   .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-  select.lg{flex:0 0 auto;max-width:44vw;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  select.lg{flex:0 1 auto;min-width:0;max-width:38vw;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
     font-family:Pretendard;font-size:11.5px;font-weight:600;border-radius:999px;padding:6px 8px}
   .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;min-width:0}
   .tab{flex:0 1 auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;
@@ -339,13 +339,13 @@
   </div>
 </div>
 
-<script src="data.js?v=0d1470689a"></script>
+<script src="data.js?v=945bbbb964"></script>
 <script>
 (function(){
   const D = window.PICKS_DATA || null;
   const $ = (s)=>document.querySelector(s);
   const S = { tab:'draw', area:'all', league:'' };
-  const AREAS = [['all','전체'],['europe','유럽'],['uefa','UEFA'],['americas','아메리카'],['asia','아시아·중동']];
+  const AREAS = [['all','전체'],['europe','유럽'],['uefa','UEFA'],['americas','미주'],['asia','아시아']];
   const SPR = (D && D.logos) ? D.logos : {sprite:'logos/sprite.png', cell:64, cols:16, rows:40};
   const MINP = (D && D.summary && D.summary.draw_min_prob) || 0.26;
 
@@ -353,6 +353,11 @@
 
   const esc = (s)=> String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pct = (v,d=1)=> v==null ? '–' : (v*100).toFixed(d);
+  const edgeTxt = (e)=>{
+    const v = e*100;
+    if(Math.abs(v) < 0.05) return '0.0p';
+    return `${v>0?'+':''}${v.toFixed(1)}p`;
+  };
   const dec = (v)=> v==null ? '–' : Number(v).toFixed(2);
   const pad2 = (n)=> String(n).padStart(2,'0');
   const wd = ['일','월','화','수','목','금','토'];
@@ -467,7 +472,7 @@
 
   // ---------------- draw cards
   function drawCard(d){
-    const edge = d.edge!=null ? `<span class="edge">${d.edge>0?'+':''}${(d.edge*100).toFixed(1)}p</span>` : '<span>배당 없음</span>';
+    const edge = d.edge!=null ? `<span class="edge">${edgeTxt(d.edge)}</span>` : '<span>배당 없음</span>';
     const odds = d.market_odds!=null ? `<b>${dec(d.market_odds)}</b>` : `<b>${dec(d.fair_odds)}</b>`;
     const wait = d.home_draws!=null && d.away_draws!=null
       ? `<span>최근10 무승부 <b>${d.home_draws}</b>·<b>${d.away_draws}</b>회</span>` : '';
@@ -589,7 +594,7 @@
       out.push(`모델 무승부 ${prob1(p)} · 이 리그는 공개 배당이 없어 공정배당 ${dec(dv.decimal||(p?1/p:null))} 기준입니다`);
     }
     out.push(`기대 득점 ${esc(m.home)} ${f2(md.lam_home)} : ${esc(m.away)} ${f2(md.lam_away)} — 합 ${f2(total)}골 · 차이 ${f2(gap)}골`);
-    const fmt = (x)=> x? `${x.record} · 평균 합계 ${f2(x.avg_total)}골 · 무승부 ${x.d}회` : null;
+    const fmt = (x)=> x? `${x.record.replace(/^10경기 /,'')} · 평균 합계 ${f2(x.avg_total)}골 · 무승부 ${x.d}회` : null;
     if(rec.home||rec.away){
       if(rec.home) out.push(`${esc(m.home)} 최근 10경기 ${fmt(rec.home)}`);
       if(rec.away) out.push(`${esc(m.away)} 최근 10경기 ${fmt(rec.away)}`);
@@ -616,7 +621,7 @@
     const mCell = (o)=> (!o||o.decimal==null) ? '<td class="na">미연동</td>'
       : `<td>${dec(o.decimal)}<br><span style="font-size:9px;color:var(--muted)">${prob1(o.fair)}</span></td>`;
     const eCell = (e)=> e==null ? '<td class="na">–</td>'
-      : `<td style="color:${e>0?'var(--green)':'var(--stamp)'};font-weight:700">${e>0?'+':''}${(e*100).toFixed(1)}p</td>`;
+      : `<td style="color:${e>0?'var(--green)':'var(--stamp)'};font-weight:700">${edgeTxt(e)}</td>`;
     [['home','홈 승',md.home_win],['draw','무승부',md.draw],['away','원정 승',md.away_win]].forEach(([k,label,p])=>{
       const o = one[k]||{};
       rows.push(`<tr${k==='draw'?' style="background:var(--stamp-soft)"':''}><th>${label}</th>${mCell(o)}${cell(p!=null?prob1(p):'–')}${eCell(o.fair!=null&&p!=null?p-o.fair:null)}${cell(p?dec(1/p):'–')}</tr>`);
@@ -697,6 +702,14 @@
     </div>`;
   }
 
+  function recordKo(t){
+    const s = String(t||'');
+    const mm = s.match(/^(\d+)-(\d+)-(\d+)$/);
+    if(mm) return `${mm[1]}승 ${mm[2]}무 ${mm[3]}패`;
+    const mw = s.match(/^(\d+)-(\d+)$/);
+    if(mw) return `${mw[1]}승 ${mw[2]}패`;
+    return s || '–';
+  }
   function rankSection(m){
     const d = m.detail||{};
     const r = d.rank;
@@ -704,7 +717,7 @@
     const row = (logo, name, x, color)=>{
       if(!x) return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td class="na">–</td><td class="na">–</td><td class="na">–</td></tr>`;
       const rk = (x.group?x.group+' ':'') + x.rank + '위' + (x.of?'/'+x.of:'');
-      return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td>${rk}</td><td>${esc(x.record||'–')}</td><td>${esc(x.streak||'–')}</td></tr>`;
+      return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td>${rk}</td><td>${esc(recordKo(x.record))}</td><td>${esc(x.streak||'–')}</td></tr>`;
     };
     return `<div class="dsec"><h3>리그 순위</h3>
       <table class="dtab"><thead><tr><th>팀</th><th>순위</th><th>전적</th><th>최근</th></tr></thead>
@@ -727,8 +740,8 @@
     out.push(`<div class="dhero">
       <div><div class="k">모델 무승부</div><div class="big">${pct(md.draw,1)}<small>%</small></div></div>
       <div class="l">시장 무승부 <b>${dd.fair!=null?prob1(dd.fair):'배당 없음'}</b>${dd.decimal!=null?` (${dec(dd.decimal)})`:''} ·
-        가치 <b style="color:${edge!=null&&edge>0?'var(--green)':'var(--stamp)'}">${edge==null?'–':(edge>0?'+':'')+(edge*100).toFixed(1)+'p'}</b><br>
-        예상 스코어 <b>${esc((m.detail&&m.detail.best_score)||bestScore(md)||'–')}</b> · 기대 득점 <b>${f2(md.lam_home)} : ${f2(md.lam_away)}</b> · 합 <b>${f2(md.expected_goals)}골</b></div>
+        가치 <b style="color:${edge!=null&&edge>0?'var(--green)':'var(--stamp)'}">${edge==null?'–':edgeTxt(edge)}</b><br>
+        예상 스코어 <b>${esc(bestScoreText(md)||'–')}</b> · 기대 득점 <b>${f2(md.lam_home)} : ${f2(md.lam_away)}</b> · 합 <b>${f2(md.expected_goals)}골</b></div>
     </div>`);
 
     const reasons = drawReasons(m);
@@ -748,7 +761,7 @@
     out.push(`<div class="dnote">부상자·예상 라인업·날씨는 공개 데이터가 없어 넣지 않았습니다. 모든 수치는 ESPN 시즌 경기 로그·공식 순위·배당에서 실행 시점에 계산했습니다. 분석 정보 제공용이며 베팅을 대신하지 않습니다.</div>`);
     return out.join('');
   }
-  function bestScore(md){
+  function bestScoreText(md){
     const grid = md.score_grid||[];
     let best=null;
     for(let i=0;i<grid.length;i++){
@@ -757,7 +770,7 @@
       if(v==null) continue;
       if(best===null || v>best[1]) best=[`${i}-${i}`,v];
     }
-    return best ? `${best[0]} <span style="color:var(--muted);font-weight:500">(${(best[1]*100).toFixed(1)}%)</span>` : null;
+    return best ? `${best[0]} (${(best[1]*100).toFixed(1)}%)` : null;
   }
 
   function openSheet(key){
