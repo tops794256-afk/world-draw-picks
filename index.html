@@ -291,7 +291,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">WORLD DRAW PICKS · 70개 리그 무승부 전용</div>
+    <div class="eyebrow">WORLD DRAW PICKS · <span id="lgcnt">95</span>개 리그 무승부 전용</div>
     <div class="brandrow">
       <div class="brand">세계스포츠픽<b>무승부</b></div>
       <div class="gen">분석 갱신<br><b id="gen">–</b></div>
@@ -382,7 +382,7 @@
   </div>
 </div>
 
-<script src="data.js?v=34a6601de9"></script>
+<script src="data.js?v=b4855e7a81"></script>
 <script>
 (function(){
   const D = window.PICKS_DATA || null;
@@ -461,6 +461,8 @@
   $('#kpidraw').innerHTML = `${sum.draw_picks||0}<small>경기</small>`;
   $('#kpimatch').innerHTML = `${sum.matches||0}<small>경기</small>`;
   $('#kpileague').innerHTML = `${sum.league_count||0}<small>/${sum.league_total||0}</small>`;
+  const lgcnt = document.getElementById('lgcnt');
+  if (lgcnt && sum.league_total) lgcnt.textContent = sum.league_total;
   $('#rules').innerHTML = '축구 <b>전·후반 90분 정규시간</b> — 연장·승부차기 제외 · 무승부 확률 <b>'
     + Math.round(MINP*100) + '% 이상</b> 전 경기';
 
