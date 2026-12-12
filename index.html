@@ -872,7 +872,7 @@
       const g = off.gd!=null ? gd(off.gd) : '–';
       const offRank = off.official_rank!=null ? `${off.official_rank}위` : '–';
       return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th>`
-        + `<td>${rank!=null?`<b>${rank}위</b>${off.of?'<span class="sub">/'+off.of+'</span>':''}`:'–'}</td>`
+        + `<td style="white-space:nowrap">${rank!=null?`<b>${rank}위</b>${off.of?`<span style="display:inline;font-size:9px;opacity:.6">/${off.of}</span>`:''}`:'–'}</td>`
         + `<td>${pts}</td><td>${esc(rec)}</td><td>${g}</td><td>${offRank}</td></tr>`;
     };
     return `<div class="dsec"><h3>리그 순위</h3>
