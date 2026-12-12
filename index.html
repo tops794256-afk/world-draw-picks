@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세계스포츠픽무승부</title>
+<style>
+  :root{
+    --paper:#F2EBDD; --panel:#FFFCF4; --panel2:#F7F0E1; --ink:#191510; --muted:#6B6152;
+    --dim:#98897150; --line:#DCCFB6; --line2:#C9B998;
+    --stamp:#C0392B; --stamp-soft:#FBEAE5; --green:#1E6B52; --green-soft:#E4F0E9;
+    --amber:#9A6B00; --shadow:0 10px 26px rgba(70,50,20,.10);
+    --r:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#141210; --panel:#1D1A16; --panel2:#23201A; --ink:#F4EDE0; --muted:#A99C89;
+      --dim:#7A6F60; --line:#332D25; --line2:#453D32;
+      --stamp:#FF7156; --stamp-soft:#3A211B; --green:#5FCBA6; --green-soft:#182A24;
+      --amber:#E0A83C; --shadow:0 10px 26px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{padding-bottom:calc(30px + env(safe-area-inset-bottom));overflow-x:hidden}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 14px;min-width:0}
+  .num{font-family:"Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+  /* ---------- header ---------- */
+  header{padding:18px 0 0}
+  .eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brandrow{display:flex;align-items:flex-end;gap:10px;margin-top:7px}
+  .brand{font-family:"Black Han Sans",Pretendard,sans-serif;font-size:27px;line-height:1;letter-spacing:-.02em}
+  .brand b{color:var(--stamp);font-weight:400}
+  .brand .x{display:inline-block;width:.72em;height:.72em;margin:0 .06em;transform:translateY(.02em)}
+  .gen{margin-left:auto;font-size:10.5px;color:var(--muted);text-align:right;line-height:1.45;white-space:nowrap}
+  .gen b{color:var(--ink);font-weight:700}
+  .subline{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px;font-size:11px;color:var(--muted)}
+  .subline b{color:var(--ink);font-weight:600}
+
+  /* ---------- KPI board ---------- */
+  .board{margin-top:14px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);
+    box-shadow:var(--shadow);overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr}
+  .board .main{padding:14px 14px 13px;border-right:1px solid var(--line);min-width:0}
+  .board .k{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+  .board .v{font-family:"Barlow Condensed",sans-serif;font-size:46px;line-height:.92;font-weight:600;margin-top:7px;display:flex;align-items:baseline;gap:3px}
+  .board .v small{font-size:17px;font-weight:500;color:var(--muted)}
+  .board .v .tag{font-family:Pretendard;font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 6px;border-radius:5px;
+    background:var(--green-soft);color:var(--green);margin-left:3px;transform:translateY(-4px)}
+  .board .s{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .board .s b{color:var(--ink)}
+  .board .side{padding:12px 12px 11px;display:flex;flex-direction:column;justify-content:space-between;gap:7px;min-width:0}
+  .stat{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .stat dt{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .stat dd{margin:0 0 0 auto;font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:600;line-height:1}
+  .stat dd small{font-size:11px;color:var(--muted);font-weight:500}
+  .board .foot{grid-column:1/-1;border-top:1px dashed var(--line);padding:8px 12px;font-size:10.5px;color:var(--muted);
+    display:flex;gap:8px;align-items:center}
+  .board .foot .bar{flex:1;height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;position:relative}
+  .board .foot .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--green),var(--stamp))}
+  .board .foot .bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--muted)}
+  @media(max-width:420px){
+    .board{grid-template-columns:1fr}
+    .board .main{border-right:0;border-bottom:1px solid var(--line)}
+  }
+
+  /* ---------- rule ---------- */
+  .rulebar{margin-top:10px;display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border:1px solid var(--line);
+    border-left:3px solid var(--stamp);border-radius:9px;background:var(--panel2)}
+  .rulebar .rk{font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--muted);white-space:nowrap;padding-top:2px}
+  .rulebar .rt{font-size:11px;color:var(--muted);line-height:1.5}
+  .rulebar .rt b{color:var(--ink)}
+
+  /* ---------- filters + tabs ---------- */
+  .sticky{position:sticky;top:0;z-index:30;background:var(--paper);padding:10px 0 8px;border-bottom:1px solid var(--line)}
+  .filters{display:flex;gap:6px;align-items:center;min-width:0}
+  .chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding-bottom:1px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11.5px;
+    font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  select.lg{flex:0 0 auto;max-width:44vw;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    font-family:Pretendard;font-size:11.5px;font-weight:600;border-radius:999px;padding:6px 8px}
+  .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;min-width:0}
+  .tab{flex:0 1 auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;
+    font-weight:700;padding:7px 11px;border-radius:9px;cursor:pointer;white-space:nowrap}
+  .tab .c{font-size:10.5px;opacity:.75;margin-left:3px;font-weight:600}
+  .tab.on{background:var(--stamp);border-color:var(--stamp);color:#fff}
+  @media (prefers-color-scheme: dark){ .tab.on{color:#1A0F0B} }
+  .tab.on .c{opacity:.9}
+
+  /* ---------- section head ---------- */
+  section{margin-top:16px}
+  .shead{display:flex;align-items:baseline;gap:9px;margin:0 2px 9px}
+  .shead h2{margin:0;font-size:12.5px;letter-spacing:.14em;color:var(--muted);font-weight:800}
+  .shead .rule{flex:1;height:1px;background:var(--line)}
+  .shead .meta{font-size:10.5px;color:var(--dim);color:var(--muted);font-family:"Barlow Condensed";letter-spacing:.03em}
+  .sdesc{margin:0 2px 11px;font-size:11.5px;color:var(--muted);line-height:1.55}
+  .sdesc b{color:var(--ink)}
+
+  /* ---------- team mark ---------- */
+  .mk{display:inline-block;flex:0 0 auto;border-radius:50%;background-color:#fff;background-repeat:no-repeat;
+    vertical-align:middle;box-shadow:0 0 0 1px rgba(80,60,30,.14)}
+  .tm{display:inline-flex;align-items:center;gap:6px;min-width:0}
+  .tm .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- draw card ---------- */
+  .draws{display:grid;gap:10px}
+  @media(min-width:760px){.draws{grid-template-columns:1fr 1fr}}
+  .dcard{position:relative;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);
+    padding:11px 12px 10px;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 rgba(120,95,55,.05)}
+  .dcard:active{transform:scale(.995)}
+  .dcard .top{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);min-width:0}
+  .dcard .rank{font-family:"Barlow Condensed";font-size:15px;font-weight:700;color:var(--stamp);min-width:20px}
+  .dcard .lg{font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .dcard .when{margin-left:auto;white-space:nowrap;font-family:"JetBrains Mono";font-size:9.5px;color:var(--muted)}
+  .dcard .teams{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px;align-items:end;min-width:0}
+  .dcard .t1,.dcard .t2{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;min-width:0;line-height:1.5}
+  .dcard .t2{font-weight:600;color:var(--muted)}
+  .dcard .t2 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dcard .t1 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dcard .prob{grid-row:1/3;grid-column:2;text-align:right;display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
+  .dcard .prob .p{font-family:"Barlow Condensed";font-size:34px;line-height:.86;font-weight:600;color:var(--stamp)}
+  .dcard .prob .p small{font-size:14px;color:var(--muted);font-weight:500}
+  .dcard .prob .lab{font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin-top:3px}
+  .dcard .bar{height:5px;border-radius:3px;background:var(--panel2);margin-top:8px;position:relative;overflow:hidden}
+  .dcard .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--stamp),#E9A23B)}
+  .dcard .row{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:7px;font-size:10.5px;color:var(--muted)}
+  .dcard .row b{color:var(--ink);font-weight:700}
+  .dcard .edge{color:var(--green);font-weight:800}
+  .dcard .why{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);line-height:1.5}
+  .dcard .why span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dcard .go{margin-top:7px;font-size:10.5px;color:var(--stamp);font-weight:700;display:flex;align-items:center;gap:4px}
+  .dcard .xw{position:absolute;right:-14px;top:-18px;font-family:"Black Han Sans";font-size:104px;line-height:1;
+    color:var(--stamp);opacity:.05;pointer-events:none}
+
+  /* ---------- all matches ---------- */
+  .lgblock{margin-bottom:12px}
+  .lghead{display:flex;align-items:center;gap:7px;padding:6px 2px;font-size:11px;color:var(--muted)}
+  .lghead .nm{font-weight:800;color:var(--ink);letter-spacing:.01em}
+  .lghead .ct{margin-left:auto;font-family:"Barlow Condensed";font-size:12px}
+  .mrows{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+  .mrow{display:grid;grid-template-columns:44px 1fr 52px;gap:2px 8px;align-items:center;padding:9px 10px;
+    border-bottom:1px solid var(--line);cursor:pointer;min-width:0}
+  .mrow:last-child{border-bottom:0}
+  .mrow .tm2{font-family:"JetBrains Mono";font-size:10px;color:var(--muted);line-height:1.3}
+  .mrow .tt{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .mrow .line1,.mrow .line2{display:flex;align-items:center;gap:6px;font-size:12.5px;min-width:0}
+  .mrow .line2{color:var(--muted);font-weight:500}
+  .mrow .line1 .nm,.mrow .line2 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .mrow .dp{text-align:right;font-family:"Barlow Condensed";font-size:17px;font-weight:600;line-height:1}
+  .mrow .dp small{display:block;font-size:8.5px;letter-spacing:.08em;color:var(--muted);font-family:Pretendard;margin-top:3px}
+  .mrow.hot .dp{color:var(--stamp)}
+  .mrow.hot{background:linear-gradient(90deg,var(--stamp-soft),transparent 62%)}
+
+  /* ---------- results ---------- */
+  .results{display:grid;gap:8px}
+  @media(min-width:760px){.results{grid-template-columns:1fr 1fr}}
+  .rcard{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:9px 11px}
+  .rcard .hd{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin-bottom:3px;min-width:0}
+  .rcard .hd .lg{font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rcard .hd .tm2{margin-left:auto;font-family:"JetBrains Mono";white-space:nowrap}
+  .rl{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;min-width:0;padding:1.5px 0}
+  .rl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .rl .sc{margin-left:auto;font-family:"Barlow Condensed";font-size:17px;font-weight:600;padding-left:8px}
+  .rl.lost .nm{color:var(--muted);font-weight:500}
+  .rl.lost .sc{color:var(--muted)}
+  .rfoot{display:flex;align-items:center;gap:6px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted)}
+  .vb{font-weight:800;font-size:10px;padding:1.5px 6px;border-radius:5px;letter-spacing:.02em}
+  .vb.win{background:var(--green-soft);color:var(--green)}
+  .vb.lose{background:var(--stamp-soft);color:var(--stamp)}
+  .vb.draw{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+
+  /* ---------- notes / footer ---------- */
+  .notes{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+  .notes ul{margin:0;padding-left:16px}
+  .notes li{font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:4px;overflow-wrap:anywhere}
+  .cta{margin:16px 0 0;text-align:center}
+  .cta a{display:inline-block;text-decoration:none;background:var(--ink);color:var(--paper);
+    font-size:12.5px;font-weight:700;padding:10px 16px;border-radius:10px}
+  .cta .hint{font-size:10px;color:var(--muted);margin-top:6px}
+  .stamp{margin:18px 0 0;text-align:center;font-size:9.5px;letter-spacing:.18em;color:var(--muted);font-family:"Barlow Condensed"}
+  .empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px}
+
+  /* ---------- sheet ---------- */
+  .sheet{position:fixed;inset:0;z-index:90;display:none}
+  .sheet.on{display:block}
+  .sheet-bg{position:absolute;inset:0;background:rgba(20,14,8,.55);opacity:0;transition:opacity .18s}
+  .sheet.on .sheet-bg{opacity:1}
+  .sheet-card{position:absolute;left:0;right:0;bottom:0;max-height:93vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:var(--paper);border-top:1px solid var(--line2);border-radius:18px 18px 0 0;transform:translateY(14px);
+    opacity:.6;transition:transform .2s,opacity .2s;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+  .sheet.on .sheet-card{transform:none;opacity:1}
+  @media(min-width:760px){
+    .sheet-card{left:50%;right:auto;bottom:auto;top:50%;width:660px;max-height:88vh;border-radius:16px;border:1px solid var(--line2);
+      transform:translate(-50%,-48%);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+    .sheet.on .sheet-card{transform:translate(-50%,-50%)}
+  }
+  .shtop{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);
+    padding:8px 12px 8px}
+  .shrow{display:flex;align-items:center;gap:9px}
+  .shback{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);font-family:Pretendard;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer}
+  .shback .ar{font-size:14px;line-height:1}
+  .shrow-t{margin-left:auto;font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:800}
+  #sheetBody{padding:12px 14px 0}
+  .dtop{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--muted);flex-wrap:wrap}
+  .dchip{border:1px solid var(--line);background:var(--panel);padding:2px 7px;border-radius:6px;font-weight:700;color:var(--ink)}
+  .dtime{margin-left:auto;font-family:"JetBrains Mono";font-size:10px}
+  .dmatch{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:17px;font-weight:800;min-width:0;flex-wrap:wrap}
+  .dmatch .vs{font-size:11px;color:var(--muted);font-weight:600}
+  .dsub{font-size:10.5px;color:var(--muted);margin-top:5px}
+  .dsec{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .dsec h3{margin:0 0 7px;font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:800}
+  .dhero{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-top:12px;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:11px 12px}
+  .dhero .big{font-family:"Barlow Condensed";font-size:44px;line-height:.9;font-weight:600;color:var(--stamp)}
+  .dhero .big small{font-size:15px;color:var(--muted);font-weight:500}
+  .dhero .k{font-size:9.5px;letter-spacing:.12em;font-weight:800;color:var(--muted)}
+  .dhero .l{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5;min-width:0}
+  .dhero .l b{color:var(--ink)}
+  .dtab{width:100%;border-collapse:collapse;table-layout:fixed}
+  .dtab th,.dtab td{padding:6px 4px;font-size:11px;text-align:right;border-bottom:1px solid var(--line);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dtab th{color:var(--muted);font-weight:700;font-size:10px;letter-spacing:.02em}
+  .dtab th:first-child,.dtab td:first-child{text-align:left;width:34%;white-space:normal;overflow-wrap:anywhere}
+  .dtab td.na{color:var(--muted);font-weight:400}
+  .dtab tbody tr:last-child td,.dtab tbody tr:last-child th{border-bottom:0}
+  .dtab .tname{display:flex;align-items:center;gap:4px;min-width:0}
+  .dtab .tname .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dlab{font-size:10px;color:var(--muted);label}
+  .fm{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;border-radius:4px;
+    font-size:9.5px;font-weight:800;font-style:normal;margin-right:2px}
+  .fm.w{background:var(--green-soft);color:var(--green)}
+  .fm.d{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .fm.l{background:var(--stamp-soft);color:var(--stamp)}
+  .dbox{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:9px 11px;margin-bottom:7px}
+  .dbox .h{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:4px}
+  .dbox ul{margin:0;padding-left:15px}
+  .dbox li{font-size:11px;line-height:1.55;margin-bottom:3px;overflow-wrap:anywhere}
+  .h2h div{display:flex;align-items:center;gap:8px;font-size:11px;padding:4px 0;border-bottom:1px dashed var(--line);min-width:0}
+  .h2h div:last-child{border-bottom:0}
+  .h2h .d{margin-left:auto;color:var(--muted);font-family:"JetBrains Mono";font-size:10px;white-space:nowrap}
+  .dnote{font-size:10px;color:var(--muted);line-height:1.55;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;overflow-wrap:anywhere}
+  html.lock,html.lock body{overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">WORLD DRAW PICKS · 31개 리그 무승부 전용</div>
+    <div class="brandrow">
+      <div class="brand">세계스포츠픽<b>무승부</b></div>
+      <div class="gen">분석 갱신<br><b id="gen">–</b></div>
+    </div>
+    <div class="subline">
+      <span><b>구간</b> <span id="win">–</span></span>
+      <span><b>무승부 판정</b> 90분 정규시간</span>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="main">
+      <div class="k">최근 7일 무승부 적중률</div>
+      <div class="v"><span id="kpi7">–</span><small>%</small><span class="tag" id="kpitag">검증</span></div>
+      <div class="s" id="kpi7s">무승부 후보 – 경기 기준</div>
+    </div>
+    <div class="side">
+      <dl class="stat"><dt>누적 적중</dt><dd id="kpilive">–</dd></dl>
+      <dl class="stat"><dt>오늘 후보</dt><dd id="kpidraw">–</dd></dl>
+      <dl class="stat"><dt>분석 경기</dt><dd id="kpimatch">–</dd></dl>
+      <dl class="stat"><dt>수집 리그</dt><dd id="kpileague">–</dd></dl>
+    </div>
+    <div class="foot">
+      <span>전체 무승부율 기준선</span>
+      <span class="bar"><i id="kbar" style="width:0%"></i><u id="kmark" style="left:0"></u></span>
+      <span id="kbarv">–</span>
+    </div>
+  </div>
+
+  <div class="rulebar">
+    <div class="rk">판정 기준</div>
+    <div class="rt" id="rules">축구 전·후반 90분 정규시간 — 연장·승부차기 제외 · 무승부 확률 26% 이상</div>
+  </div>
+
+  <div class="sticky">
+    <div class="filters">
+      <div class="chips" id="areas"></div>
+      <select class="lg" id="lgsel" aria-label="리그 선택"></select>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+
+  <section id="sec-draw">
+    <div class="shead"><h2>무승부 픽</h2><div class="rule"></div><div class="meta" id="drawmeta"></div></div>
+    <p class="sdesc"><b>오직 무승부만</b> 봅니다. 모델 무승부 확률 <b>26% 이상</b>인 경기를 개수 제한 없이 모두 올리고,
+      무승부 확률 · 기대 득점차 · 저득점 성향 · 시장 무승부 배당 대비 가치를 합친 적합도 순으로 줄 세웁니다.
+      카드를 누르면 왜 이 경기가 무승부 후보인지 상세 분석이 열립니다.</p>
+    <div class="draws" id="draws"></div>
+  </section>
+
+  <section id="sec-all">
+    <div class="shead"><h2>전 경기</h2><div class="rule"></div><div class="meta" id="allmeta"></div></div>
+    <p class="sdesc">분석 구간의 모든 경기입니다. 오른쪽 숫자가 모델 무승부 확률, <b style="color:var(--stamp)">26% 이상</b>은 붉게 표시됩니다.</p>
+    <div id="allgames"></div>
+  </section>
+
+  <section id="sec-results">
+    <div class="shead"><h2>경기 결과</h2><div class="rule"></div><div class="meta" id="resmeta"></div></div>
+    <p class="sdesc">끝난 경기 최신순. 무승부 후보였던 경기는 <b>적중·빗나감</b>을 함께 표시합니다(90분 정규시간 스코어).</p>
+    <div class="results" id="results"></div>
+  </section>
+
+  <div class="notes"><ul id="notes"></ul></div>
+
+  <div class="cta">
+    <a href="./index.html" onclick="location.reload();return false;">🔄 최신 데이터로 새로고침</a>
+    <div class="hint">웹 버전은 1시간마다 자동 갱신됩니다. 새로고침하면 가장 최근 분석이 표시됩니다.</div>
+  </div>
+
+  <div class="stamp" id="stamp">–</div>
+
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet-bg" data-close></div>
+    <div class="sheet-card" id="sheetCard" role="dialog" aria-modal="true" tabindex="-1" aria-label="경기 상세 분석">
+      <div class="shtop">
+        <div class="shrow">
+          <button type="button" class="shback" id="sheetClose" aria-label="뒤로가기 — 상세 분석 닫기">
+            <span class="ar" aria-hidden="true">←</span><span>뒤로가기</span>
+          </button>
+          <span class="shrow-t">상세 분석</span>
+        </div>
+      </div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js?v=0d1470689a"></script>
+<script>
+(function(){
+  const D = window.PICKS_DATA || null;
+  const $ = (s)=>document.querySelector(s);
+  const S = { tab:'draw', area:'all', league:'' };
+  const AREAS = [['all','전체'],['europe','유럽'],['uefa','UEFA'],['americas','아메리카'],['asia','아시아·중동']];
+  const SPR = (D && D.logos) ? D.logos : {sprite:'logos/sprite.png', cell:64, cols:16, rows:40};
+  const MINP = (D && D.summary && D.summary.draw_min_prob) || 0.26;
+
+  if(!D){ $('#gen').textContent='데이터 없음'; return; }
+
+  const esc = (s)=> String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pct = (v,d=1)=> v==null ? '–' : (v*100).toFixed(d);
+  const dec = (v)=> v==null ? '–' : Number(v).toFixed(2);
+  const pad2 = (n)=> String(n).padStart(2,'0');
+  const wd = ['일','월','화','수','목','금','토'];
+
+  function when(iso, withDate){
+    const t = new Date(iso);
+    const hm = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`;
+    if(withDate===false) return hm;
+    return `${t.getMonth()+1}/${t.getDate()}(${wd[t.getDay()]}) ${hm}`;
+  }
+  function mk(idx, size){
+    if(idx==null) return '';
+    const s = size||24, cell = SPR.cell||64, cols = SPR.cols||16;
+    const x = (idx % cols) * s, y = Math.floor(idx / cols) * s;
+    return `<span class="mk" style="width:${s}px;height:${s}px;background-image:url('${SPR.sprite}');`+
+      `background-size:${cols*s}px ${(SPR.rows||1)*s}px;background-position:-${x}px -${y}px"></span>`;
+  }
+  // 로고가 없는 팀은 팀 컬러 원에 첫 글자
+  function badge(idx, size, name, color){
+    if(idx!=null) return mk(idx, size);
+    const s = size||24, ch = (name||'?').trim().charAt(0);
+    return `<span class="mk" style="width:${s}px;height:${s}px;background:${esc(color||'#8a8070')};color:#fff;`+
+      `display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(s*0.5)}px;font-weight:800">${esc(ch)}</span>`;
+  }
+  const teamLine = (n, logo, size, color)=> `<span class="tm">${badge(logo,size||24,n,color)}<span class="nm">${esc(n)}</span></span>`;
+
+  // ---------------- header + KPI
+  const sum = D.summary || {};
+  const ck = sum.draw_check || {};
+  const ds = sum.draw_summary || {};
+  $('#gen').textContent = D.generated_label || '–';
+  $('#win').textContent = (D.window && D.window.label) || '–';
+
+  const kpi = ck.acc!=null ? (ck.acc*100) : null;
+  $('#kpi7').textContent = kpi==null ? '–' : kpi.toFixed(1);
+  if(ck.acc!=null && ck.all_draw_rate!=null){
+    const diff = (ck.acc - ck.all_draw_rate) * 100;
+    const tag = $('#kpitag');
+    tag.textContent = diff>=0 ? `기준선 +${diff.toFixed(1)}p` : `기준선 ${diff.toFixed(1)}p`;
+    tag.style.background = diff>=0 ? 'var(--green-soft)' : 'var(--stamp-soft)';
+    tag.style.color = diff>=0 ? 'var(--green)' : 'var(--stamp)';
+    $('#kpi7s').innerHTML = `무승부 후보 <b>${ck.n}경기</b> 중 <b>${ck.win}경기</b> 무승부 · 같은 기간 전체 ${ck.all_finished}경기 무승부율 <b>${pct(ck.all_draw_rate,1)}%</b>`;
+    const w = Math.min(100, (ck.acc||0)*100);
+    $('#kbar').style.width = w.toFixed(1)+'%';
+    $('#kmark').style.left = Math.min(99,(ck.all_draw_rate||0)*100).toFixed(1)+'%';
+    $('#kbarv').textContent = `${pct(ck.acc,1)}%`;
+  } else {
+    $('#kpi7s').textContent = '검증 표본을 모으는 중입니다.';
+    $('#kbarv').textContent = '–';
+  }
+  $('#kpilive').innerHTML = ds.acc==null ? '–' : `${ds.win}<small>/${ds.n}</small>`;
+  $('#kpilive').title = ds.acc==null ? '' : `${pct(ds.acc,1)}%`;
+  $('#kpidraw').innerHTML = `${sum.draw_picks||0}<small>경기</small>`;
+  $('#kpimatch').innerHTML = `${sum.matches||0}<small>경기</small>`;
+  $('#kpileague').innerHTML = `${sum.league_count||0}<small>/${sum.league_total||0}</small>`;
+  $('#rules').innerHTML = '축구 <b>전·후반 90분 정규시간</b> — 연장·승부차기 제외 · 무승부 확률 <b>'
+    + Math.round(MINP*100) + '% 이상</b> 전 경기';
+
+  // ---------------- filters
+  const leagues = (sum.leagues||[]).filter(l=>l.window_games>0);
+  const leagueCount = {};
+  (D.draw_picks||[]).forEach(d=>{ leagueCount[d.league_key]=(leagueCount[d.league_key]||0)+1; });
+
+  function renderAreas(){
+    $('#areas').innerHTML = AREAS.map(([k,label])=>{
+      const on = S.area===k ? ' on' : '';
+      return `<button class="chip${on}" data-area="${k}" type="button">${label}</button>`;
+    }).join('');
+  }
+  function renderLeagueSel(){
+    const opts = ['<option value="">전체 리그</option>'];
+    leagues.filter(l=> S.area==='all' || l.area===S.area)
+      .slice().sort((a,b)=> (leagueCount[b.league_key]||0)-(leagueCount[a.league_key]||0) || a.name.localeCompare(b.name))
+      .forEach(l=>{
+        const c = leagueCount[l.league_key];
+        opts.push(`<option value="${esc(l.league_key)}"${S.league===l.league_key?' selected':''}>${esc(l.name)}${c?` · ${c}`:''}</option>`);
+      });
+    $('#lgsel').innerHTML = opts.join('');
+  }
+  $('#areas').addEventListener('click', (e)=>{
+    const b = e.target.closest('[data-area]'); if(!b) return;
+    S.area = b.dataset.area; S.league='';
+    renderAreas(); renderLeagueSel(); render();
+  });
+  $('#lgsel').addEventListener('change', (e)=>{ S.league = e.target.value; render(); });
+
+  function inScope(item){
+    if(S.league) return item.league_key===S.league;
+    if(S.area==='all') return true;
+    const lg = (sum.leagues||[]).find(l=>l.league_key===item.league_key);
+    return !!(lg && lg.area===S.area);
+  }
+  function leagueName(k){ const l=(sum.leagues||[]).find(x=>x.league_key===k); return l ? l.name : k; }
+
+  // ---------------- tabs
+  const TABS = [
+    ['draw','무승부 픽',(D.draw_picks||[]).length],
+    ['all','전 경기',(D.matches||[]).length],
+    ['results','경기 결과',(D.recent_results||[]).length]
+  ];
+  function renderTabs(){
+    $('#tabs').innerHTML = TABS.map(([k,label,n])=>{
+      const on = S.tab===k?' on':'';
+      return `<button class="tab${on}" data-tab="${k}" type="button">${label}<span class="c">${n}</span></button>`;
+    }).join('');
+  }
+  $('#tabs').addEventListener('click', (e)=>{
+    const b=e.target.closest('[data-tab]'); if(!b) return;
+    S.tab = b.dataset.tab; renderTabs(); render();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  // ---------------- draw cards
+  function drawCard(d){
+    const edge = d.edge!=null ? `<span class="edge">${d.edge>0?'+':''}${(d.edge*100).toFixed(1)}p</span>` : '<span>배당 없음</span>';
+    const odds = d.market_odds!=null ? `<b>${dec(d.market_odds)}</b>` : `<b>${dec(d.fair_odds)}</b>`;
+    const wait = d.home_draws!=null && d.away_draws!=null
+      ? `<span>최근10 무승부 <b>${d.home_draws}</b>·<b>${d.away_draws}</b>회</span>` : '';
+    return `<article class="dcard" data-key="${esc(d.game_key)}" role="button" tabindex="0" aria-label="${esc(d.home)} 대 ${esc(d.away)} 상세 분석">
+      <span class="xw" aria-hidden="true">X</span>
+      <div class="top">
+        <span class="rank">${d.rank}</span>
+        <span class="lg">${esc(d.league_name||d.league)}</span>
+        <span class="when">${when(d.start_kst,false)}</span>
+      </div>
+      <div class="teams">
+        <div class="t1">${badge(d.home_logo,22,d.home,d.home_color)}<span class="nm">${esc(d.home)}</span></div>
+        <div class="t2">${badge(d.away_logo,22,d.away,d.away_color)}<span class="nm">${esc(d.away)}</span></div>
+        <div class="prob">
+          <div class="p">${pct(d.draw_prob,1)}<small>%</small></div>
+          <div class="lab">무승부 확률</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:${Math.min(100,(d.draw_prob||0)*100).toFixed(1)}%"></i></div>
+      <div class="row">
+        <span>예상 <b>${esc(d.expected_score||'–')}</b></span>
+        <span>공정 <b>${dec(d.fair_odds)}</b></span>
+        <span>시장 ${odds}</span>
+        ${edge}
+        ${wait}
+      </div>
+      ${(d.reasons&&d.reasons.length)?`<div class="why">${d.reasons.map(r=>`<span>${esc(r)}</span>`).join('')}</div>`:''}
+      <div class="go">상세 분석 <span aria-hidden="true">›</span></div>
+    </article>`;
+  }
+  function renderDraws(){
+    const rows = (D.draw_picks||[]).filter(inScope);
+    $('#drawmeta').textContent = `${rows.length}경기`;
+    $('#draws').innerHTML = rows.length ? rows.map(drawCard).join('')
+      : `<div class="empty">이 구간·이 리그에는 무승부 확률 ${Math.round(MINP*100)}% 이상인 경기가 없습니다.</div>`;
+  }
+
+  // ---------------- all matches
+  function matchRow(m){
+    const hot = (m.model && m.model.draw || 0) >= MINP;
+    return `<div class="mrow${hot?' hot':''}" data-key="${esc(m.game_key)}" role="button" tabindex="0">
+      <div class="tm2">${when(m.start_kst,false)}</div>
+      <div class="tt">
+        <div class="line1">${badge(m.home_logo,17,m.home,m.home_color)}<span class="nm">${esc(m.home)}</span></div>
+        <div class="line2">${badge(m.away_logo,17,m.away,m.away_color)}<span class="nm">${esc(m.away)}</span></div>
+      </div>
+      <div class="dp">${pct(m.model&&m.model.draw,0)}<small>무승부</small></div>
+    </div>`;
+  }
+  function renderAll(){
+    const rows = (D.matches||[]).filter(inScope);
+    $('#allmeta').textContent = `${rows.length}경기`;
+    const by = {};
+    rows.forEach(m=>{ (by[m.league_key] = by[m.league_key]||[]).push(m); });
+    const keys = Object.keys(by).sort((a,b)=> by[b].length-by[a].length);
+    $('#allgames').innerHTML = keys.length ? keys.map(k=>{
+      const list = by[k].slice().sort((a,b)=> (a.start_kst||'').localeCompare(b.start_kst||''));
+      return `<div class="lgblock">
+        <div class="lghead"><span class="nm">${esc(leagueName(k))}</span><span class="ct">${list.length}경기</span></div>
+        <div class="mrows">${list.map(matchRow).join('')}</div>
+      </div>`;
+    }).join('') : `<div class="empty">분석 구간에 경기가 없습니다.</div>`;
+  }
+
+  // ---------------- results
+  function resultCard(r){
+    const hs=r.home_score, as=r.away_score;
+    const drawn = hs!=null && as!=null && hs===as;
+    const hw = hs>as, aw = as>hs;
+    let verdict = '';
+    if(r.draw_pick){
+      verdict = r.draw_pick.result==='win'
+        ? `<span class="vb win">무승부 적중</span>`
+        : `<span class="vb lose">무승부 빗나감</span>`;
+      verdict += `<span>무승부 후보 ${pct(r.draw_pick.draw_prob,1)}%</span>`;
+    } else if(r.pick){
+      verdict = `<span class="vb ${r.pick.result==='win'?'win':'lose'}">${esc(r.pick.market||'')} ${r.pick.result==='win'?'적중':'빗나감'}</span><span>${esc(r.pick.pick||'')}</span>`;
+    } else {
+      verdict = `<span class="vb draw">${drawn?'무승부':'무승부 아님'}</span>`;
+    }
+    return `<div class="rcard">
+      <div class="hd"><span class="lg">${esc(r.league_name||r.league||'')}</span><span class="tm2">${when(r.start_kst)}</span></div>
+      <div class="rl ${aw?'lost':''}">${badge(r.home_logo,18,r.home,r.home_color)}<span class="nm">${esc(r.home)}</span><span class="sc">${hs==null?'–':hs}</span></div>
+      <div class="rl ${hw?'lost':''}">${badge(r.away_logo,18,r.away,r.away_color)}<span class="nm">${esc(r.away)}</span><span class="sc">${as==null?'–':as}</span></div>
+      <div class="rfoot">${verdict}</div>
+    </div>`;
+  }
+  function renderResults(){
+    const rows = (D.recent_results||[]).filter(inScope);
+    $('#resmeta').textContent = rows.length ? `${rows.length}경기 · 최신순` : '';
+    $('#results').innerHTML = rows.length ? rows.map(resultCard).join('')
+      : `<div class="empty">최근 3일 종료 경기가 이 구간에 없습니다.</div>`;
+  }
+
+  // ---------------- sheet
+  const MATCH = {};
+  (D.matches||[]).forEach(m=>{ MATCH[m.game_key]=m; });
+  const SHEET = document.getElementById('sheet');
+  const SHEET_BODY = document.getElementById('sheetBody');
+  let sheetReturn = null;
+
+  const f1 = (v)=> v==null?null:(Math.round(v*10)/10).toFixed(1);
+  const f2 = (v)=> v==null?null:Number(v).toFixed(2);
+  const prob1 = (v)=> v==null?'–':(v*100).toFixed(1)+'%';
+  const chips = (form)=> (form||[]).map(f=>`<i class="fm ${f==='승'?'w':(f==='패'?'l':'d')}">${f}</i>`).join('');
+
+  function drawReasons(m){
+    const md = m.model||{}, mkt = m.market||{};
+    const dv = ((mkt['1x2']||{}).draw)||{};
+    const p = md.draw||0, fair = dv.fair, edge = fair!=null ? p-fair : null;
+    const gap = Math.abs((md.lam_home||0)-(md.lam_away||0));
+    const total = md.expected_goals!=null ? md.expected_goals : ((md.lam_home||0)+(md.lam_away||0));
+    const rec = (m.detail||{}).recent||{};
+    const out = [];
+    if(fair!=null){
+      out.push(`모델 무승부 ${prob1(p)} vs 시장 ${prob1(fair)} — 가치 ${edge>0?'+':''}${(edge*100).toFixed(1)}%p`
+        + (md.rho!=null?` · 저득점 보정 ρ ${md.rho>0?'+':''}${md.rho}`:''));
+    } else {
+      out.push(`모델 무승부 ${prob1(p)} · 이 리그는 공개 배당이 없어 공정배당 ${dec(dv.decimal||(p?1/p:null))} 기준입니다`);
+    }
+    out.push(`기대 득점 ${esc(m.home)} ${f2(md.lam_home)} : ${esc(m.away)} ${f2(md.lam_away)} — 합 ${f2(total)}골 · 차이 ${f2(gap)}골`);
+    const fmt = (x)=> x? `${x.record} · 평균 합계 ${f2(x.avg_total)}골 · 무승부 ${x.d}회` : null;
+    if(rec.home||rec.away){
+      if(rec.home) out.push(`${esc(m.home)} 최근 10경기 ${fmt(rec.home)}`);
+      if(rec.away) out.push(`${esc(m.away)} 최근 10경기 ${fmt(rec.away)}`);
+    }
+    const ft = (m.detail||{}).fatigue||{};
+    const ftxt = (x,who)=>{ if(!x) return null;
+      const bits = [`휴식 ${x.rest}일`, `최근 7일 ${x.games7}경기`];
+      if(x.b2b) bits.push('백투백');
+      if(x.away_run>=2) bits.push(`${x.away_run}연속 원정`);
+      return `${who} ${bits.join(' · ')}`; };
+    if(ft.home||ft.away){
+      const a = ftxt(ft.home, m.home), b = ftxt(ft.away, m.away);
+      out.push([a,b].filter(Boolean).join(' / '));
+    }
+    return out;
+  }
+
+  function oddsSection(m){
+    const md = m.model||{}, mkt = m.market||{};
+    const one = mkt['1x2']||{};
+    const hasMarket = !!one.home || !!one.draw || !!one.away;
+    const rows = [];
+    const cell = (v)=> v==null?'<td class="na">–</td>':`<td>${v}</td>`;
+    const mCell = (o)=> (!o||o.decimal==null) ? '<td class="na">미연동</td>'
+      : `<td>${dec(o.decimal)}<br><span style="font-size:9px;color:var(--muted)">${prob1(o.fair)}</span></td>`;
+    const eCell = (e)=> e==null ? '<td class="na">–</td>'
+      : `<td style="color:${e>0?'var(--green)':'var(--stamp)'};font-weight:700">${e>0?'+':''}${(e*100).toFixed(1)}p</td>`;
+    [['home','홈 승',md.home_win],['draw','무승부',md.draw],['away','원정 승',md.away_win]].forEach(([k,label,p])=>{
+      const o = one[k]||{};
+      rows.push(`<tr${k==='draw'?' style="background:var(--stamp-soft)"':''}><th>${label}</th>${mCell(o)}${cell(p!=null?prob1(p):'–')}${eCell(o.fair!=null&&p!=null?p-o.fair:null)}${cell(p?dec(1/p):'–')}</tr>`);
+    });
+    const tot = mkt.total||{};
+    let line = tot.line!=null?tot.line:2.5, key=String(line);
+    if(md.totals && !(key in md.totals)){
+      const ks = Object.keys(md.totals);
+      if(ks.length){ key = ks.sort((a,b)=>Math.abs(Number(a)-line)-Math.abs(Number(b)-line))[0]; line = Number(key); }
+    }
+    const tp = md.totals ? md.totals[key] : null;
+    if(tp){
+      rows.push(`<tr><th>오버 ${line}</th>${mCell(tot.over)}${cell(prob1(tp[0]))}${eCell(tot.over&&tot.over.fair!=null?tp[0]-tot.over.fair:null)}${cell(dec(1/tp[0]))}</tr>`);
+      rows.push(`<tr><th>언더 ${line}</th>${mCell(tot.under)}${cell(prob1(tp[1]))}${eCell(tot.under&&tot.under.fair!=null?tp[1]-tot.under.fair:null)}${cell(dec(1/tp[1]))}</tr>`);
+    }
+    const rho = md.rho!=null ? ` · ρ ${md.rho>0?'+':''}${md.rho}` : '';
+    return `<div class="dsec"><h3>배당 분석</h3>
+      <table class="dtab"><thead><tr><th>마켓</th><th>시장 배당·확률</th><th>모델</th><th>가치</th><th>공정</th></tr></thead>
+      <tbody>${rows.join('')}</tbody></table>
+      <div class="dnote">${hasMarket
+        ? '시장 확률은 마진을 제거한 값(공정 확률), 가치 = 모델 확률 − 시장 확률입니다.'
+        : '이 리그는 공개 배당이 없어 모델 확률·공정배당만 표시합니다.'}
+        산출 근거: Dixon-Coles 기대득점 ${f2(md.lam_home)} : ${f2(md.lam_away)} (합 ${f2(md.expected_goals)}골)${rho} · 반감기 240일 시간감쇠 적합 · 표본 ${md.sample!=null?md.sample:'–'}경기</div>
+    </div>`;
+  }
+
+  function recentSection(m){
+    const d = m.detail||{};
+    const rec = d.recent||{};
+    const rh = rec.home, ra = rec.away, hv = rec.home_venue, av = rec.away_venue;
+    if(!rh && !ra) return '';
+    const tdc = (v)=> (v==null||v==='')?'<td class="na">–</td>':`<td>${v}</td>`;
+    const rows = [];
+    rows.push(['최근 10경기', tdc(rh?rh.record:null), tdc(ra?ra.record:null)]);
+    rows.push(['무승부', tdc(rh?`${rh.d}회`:null), tdc(ra?`${ra.d}회`:null)]);
+    rows.push(['평균 득점', tdc(rh?f2(rh.gf):null), tdc(ra?f2(ra.gf):null)]);
+    rows.push(['평균 실점', tdc(rh?f2(rh.ga):null), tdc(ra?f2(ra.ga):null)]);
+    rows.push(['경기당 합계', tdc(rh?f2(rh.avg_total):null), tdc(ra?f2(ra.avg_total):null)]);
+    rows.push(['무실점', tdc(rh?`${rh.cs}/${rh.n}`:null), tdc(ra?`${ra.cs}/${ra.n}`:null)]);
+    rows.push(['합계 3골 이상', tdc(rh?`${rh.over3}/${rh.n}`:null), tdc(ra?`${ra.over3}/${ra.n}`:null)]);
+    const head = `<th><div class="tname">${badge(m.home_logo,15,m.home,m.home_color)}<span class="nm">${esc(m.home)}</span></div></th>
+      <th><div class="tname">${badge(m.away_logo,15,m.away,m.away_color)}<span class="nm">${esc(m.away)}</span></div></th>`;
+    let html = `<div class="dsec"><h3>최근 10경기</h3>
+      <table class="dtab"><thead><tr><th>지표</th>${head}</tr></thead>
+      <tbody>${rows.map(([k,a,b])=>`<tr><th>${k}</th>${a}${b}</tr>`).join('')}</tbody></table>`;
+    const r2 = [];
+    r2.push(['최근 흐름', tdc(chips(rh&&rh.form)||null), tdc(chips(ra&&ra.form)||null)]);
+    const vline = (v)=> v ? `${v.record} <span style="color:var(--muted)">· ${f2(v.gf)}/${f2(v.ga)}</span>` : null;
+    r2.push(['홈 경기 최근 10', tdc(vline(hv)), tdc(null)]);
+    r2.push(['원정 경기 최근 10', tdc(null), tdc(vline(av))]);
+    html += `<h3 style="margin-top:12px">흐름 · 홈/원정</h3>
+      <table class="dtab"><thead><tr><th>표본</th>${head}</tr></thead>
+      <tbody>${r2.map(([k,a,b])=>`<tr><th>${k}</th>${a}${b}</tr>`).join('')}</tbody></table></div>`;
+    return html;
+  }
+
+  function fatigueSection(m){
+    const ft = (m.detail||{}).fatigue||{};
+    const fh = ft.home, fa = ft.away;
+    if(!fh && !fa) return '';
+    const tdc = (v)=> (v==null||v==='')?'<td class="na">–</td>':`<td>${v}</td>`;
+    const rest = (x)=> !x?null:(x.b2b?`${x.rest}일 <span style="color:var(--stamp)">백투백</span>`:`${x.rest}일`);
+    const run = (x)=> !x?null:(x.away_run>=2?`${x.away_run}연속 원정`:(x.travel?'원정':'홈'));
+    const adj = (x)=> !x?null:`${((x.factor-1)*100).toFixed(1)}%`;
+    const rows = [
+      ['직전 경기 후 휴식', tdc(rest(fh)), tdc(rest(fa))],
+      ['최근 7일 경기', tdc(fh?`${fh.games7}경기`:null), tdc(fa?`${fa.games7}경기`:null)],
+      ['최근 14일 경기', tdc(fh?`${fh.games14}경기`:null), tdc(fa?`${fa.games14}경기`:null)],
+      ['연속 원정', tdc(run(fh)), tdc(run(fa))],
+      ['기대 득점 보정', tdc(adj(fh)), tdc(adj(fa))]
+    ];
+    const head = `<th><div class="tname">${badge(m.home_logo,15,m.home,m.home_color)}<span class="nm">${esc(m.home)}</span></div></th>
+      <th><div class="tname">${badge(m.away_logo,15,m.away,m.away_color)}<span class="nm">${esc(m.away)}</span></div></th>`;
+    return `<div class="dsec"><h3>피로도 · 원정 이동</h3>
+      <table class="dtab"><thead><tr><th>항목</th>${head}</tr></thead>
+      <tbody>${rows.map(([k,a,b])=>`<tr><th>${k}</th>${a}${b}</tr>`).join('')}</tbody></table>
+      <div class="dnote" style="border:0;padding-top:0">휴식 1일(백투백)·최근 7일 4경기 이상·3연속 원정이면 기대 득점을 최대 −6%까지 보정합니다.</div>
+    </div>`;
+  }
+
+  function rankSection(m){
+    const d = m.detail||{};
+    const r = d.rank;
+    if(!r || (!r.home && !r.away)) return '';
+    const row = (logo, name, x, color)=>{
+      if(!x) return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td class="na">–</td><td class="na">–</td><td class="na">–</td></tr>`;
+      const rk = (x.group?x.group+' ':'') + x.rank + '위' + (x.of?'/'+x.of:'');
+      return `<tr><th><div class="tname">${badge(logo,15,name,color)}<span class="nm">${esc(name)}</span></div></th><td>${rk}</td><td>${esc(x.record||'–')}</td><td>${esc(x.streak||'–')}</td></tr>`;
+    };
+    return `<div class="dsec"><h3>리그 순위</h3>
+      <table class="dtab"><thead><tr><th>팀</th><th>순위</th><th>전적</th><th>최근</th></tr></thead>
+      <tbody>${row(m.home_logo,m.home,r.home,m.home_color)}${row(m.away_logo,m.away,r.away,m.away_color)}</tbody></table>
+      <div class="dnote" style="border:0;padding-top:0">${esc(r.source||'ESPN 순위')} · 실행 시점 기준</div></div>`;
+  }
+
+  function detailHTML(m){
+    const d = m.detail||{};
+    const md = m.model||{};
+    const out = [];
+    out.push(`<div class="dtop"><span class="dchip">${esc(m.league_name||m.league)}</span>
+      <span>${esc(m.area==='uefa'?'UEFA':(m.country||''))}</span>
+      <span class="dtime">${when(m.start_kst)} KST</span></div>
+      <div class="dmatch">${teamLine(m.home,m.home_logo,28,m.home_color)}<span class="vs">vs</span>${teamLine(m.away,m.away_logo,28,m.away_color)}</div>
+      <div class="dsub">${esc(m.venue||'홈구장')} · 90분 정규시간 기준</div>`);
+
+    const dd = ((m.market||{})['1x2']||{}).draw||{};
+    const edge = dd.fair!=null ? (md.draw||0)-dd.fair : null;
+    out.push(`<div class="dhero">
+      <div><div class="k">모델 무승부</div><div class="big">${pct(md.draw,1)}<small>%</small></div></div>
+      <div class="l">시장 무승부 <b>${dd.fair!=null?prob1(dd.fair):'배당 없음'}</b>${dd.decimal!=null?` (${dec(dd.decimal)})`:''} ·
+        가치 <b style="color:${edge!=null&&edge>0?'var(--green)':'var(--stamp)'}">${edge==null?'–':(edge>0?'+':'')+(edge*100).toFixed(1)+'p'}</b><br>
+        예상 스코어 <b>${esc((m.detail&&m.detail.best_score)||bestScore(md)||'–')}</b> · 기대 득점 <b>${f2(md.lam_home)} : ${f2(md.lam_away)}</b> · 합 <b>${f2(md.expected_goals)}골</b></div>
+    </div>`);
+
+    const reasons = drawReasons(m);
+    out.push(`<div class="dsec"><h3>왜 무승부 후보인가</h3>
+      <div class="dbox"><ul>${reasons.map(r=>`<li>${r}</li>`).join('')}</ul></div></div>`);
+
+    out.push(oddsSection(m));
+    out.push(recentSection(m));
+    out.push(fatigueSection(m));
+    out.push(rankSection(m));
+
+    const h2h = d.h2h||[];
+    if(h2h.length){
+      out.push(`<div class="dsec"><h3>상대전적</h3><div class="h2h">
+        ${h2h.map(h=>`<div><span>${esc(h.t)}</span><span class="d">${esc(h.d)}</span></div>`).join('')}</div></div>`);
+    }
+    out.push(`<div class="dnote">부상자·예상 라인업·날씨는 공개 데이터가 없어 넣지 않았습니다. 모든 수치는 ESPN 시즌 경기 로그·공식 순위·배당에서 실행 시점에 계산했습니다. 분석 정보 제공용이며 베팅을 대신하지 않습니다.</div>`);
+    return out.join('');
+  }
+  function bestScore(md){
+    const grid = md.score_grid||[];
+    let best=null;
+    for(let i=0;i<grid.length;i++){
+      if(i>=grid[i].length) break;
+      const v=grid[i][i];
+      if(v==null) continue;
+      if(best===null || v>best[1]) best=[`${i}-${i}`,v];
+    }
+    return best ? `${best[0]} <span style="color:var(--muted);font-weight:500">(${(best[1]*100).toFixed(1)}%)</span>` : null;
+  }
+
+  function openSheet(key){
+    const m = MATCH[key];
+    if(!m || !m.detail) return;
+    SHEET_BODY.innerHTML = detailHTML(m);
+    sheetReturn = document.activeElement;
+    SHEET.classList.add('on');
+    SHEET.setAttribute('aria-hidden','false');
+    document.documentElement.classList.add('lock');
+    const card = document.getElementById('sheetCard');
+    if(card){ card.scrollTop = 0; card.focus({preventScroll:true}); }
+  }
+  function closeSheet(){
+    SHEET.classList.remove('on');
+    SHEET.setAttribute('aria-hidden','true');
+    document.documentElement.classList.remove('lock');
+    if(sheetReturn && sheetReturn.focus) sheetReturn.focus({preventScroll:true});
+  }
+  document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  SHEET.addEventListener('click', (e)=>{ if(e.target.hasAttribute('data-close')) closeSheet(); });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='Escape' && SHEET.classList.contains('on')) closeSheet();
+  });
+  document.addEventListener('click', (e)=>{
+    const el = e.target.closest('[data-key]');
+    if(!el) return;
+    const key = el.getAttribute('data-key');
+    if(MATCH[key]) openSheet(key);
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const el = document.activeElement;
+    if(!el || !el.getAttribute || !el.getAttribute('data-key')) return;
+    const key = el.getAttribute('data-key');
+    if(MATCH[key]){ e.preventDefault(); openSheet(key); }
+  });
+
+  // ---------------- render
+  const SEC = { draw:'#sec-draw', all:'#sec-all', results:'#sec-results' };
+  function render(){
+    Object.entries(SEC).forEach(([k,sel])=>{ const el=$(sel); el.style.display = S.tab===k ? '' : 'none'; });
+    if(S.tab==='draw') renderDraws();
+    if(S.tab==='all') renderAll();
+    if(S.tab==='results') renderResults();
+  }
+
+  $('#notes').innerHTML = (D.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')
+    + `<li>본 화면은 분석 정보 제공용이며, 베팅 사이트가 아니고 실제 베팅을 대신하지 않습니다. 만 19세 미만은 이용할 수 없습니다.</li>`;
+  $('#stamp').textContent = 'WORLD DRAW PICKS · Dixon-Coles · ' + (D.generated_label||'');
+
+  renderAreas(); renderLeagueSel(); renderTabs(); render();
+})();
+</script>
+</body>
+</html>
