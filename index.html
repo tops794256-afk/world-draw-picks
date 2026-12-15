@@ -1139,9 +1139,10 @@
     const statTxt = (hit+miss)>0 ? `적중 ${hit} · 빗나감 ${miss} · 대기 ${wait}` : `경기 대기 ${wait}건`;
     $('#favbar').innerHTML = `<div class="favbar">
       <div class="sum">총 ${list.length}경기<span>${statTxt}</span></div>
-      <button class="abtn pri" type="button" id="favCopyBtn">📋 목록 복사</button>
+      <button class="abtn pri" type="button" id="favCopyBtn">📋 텍스트로 보기</button>
       <button class="abtn danger" type="button" id="favClearBtn">${clearArmed?'정말 비울까요? (다시 탭)':'🗑 전체 비우기'}</button>
-    </div>`;
+    </div>
+    <pre id="favTextOut" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-family:Pretendard,sans-serif;font-size:11.5px;line-height:1.55;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></pre>`;
 
     $('#favlist').innerHTML = list.map(it=>{
       const live = MATCH[it.game_key];
@@ -1168,11 +1169,13 @@
     }).join('');
 
     const copyBtn = document.getElementById('favCopyBtn');
-    if(copyBtn) copyBtn.onclick = ()=>{
+    const textOut = document.getElementById('favTextOut');
+    if(copyBtn && textOut) copyBtn.onclick = ()=>{
       const txt = list.map((it,i)=>`${i+1}. [${it.league}] ${it.home} vs ${it.away} (${when(it.start_kst)}) · 무승부 ${it.draw_prob!=null?pct(it.draw_prob,1)+'%':'–'}${it.draw_odds?' · 무 '+dec(it.draw_odds):''}`).join('\n');
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(txt).then(()=>{ copyBtn.textContent='✓ 복사됨'; setTimeout(()=>copyBtn.textContent='📋 목록 복사',1500); });
-      }
+      const open = textOut.style.display === 'none';
+      textOut.textContent = txt;
+      textOut.style.display = open ? 'block' : 'none';
+      copyBtn.textContent = open ? '✕ 텍스트 닫기' : '📋 텍스트로 보기';
     };
     const clrBtn = document.getElementById('favClearBtn');
     if(clrBtn) clrBtn.onclick = ()=>{
