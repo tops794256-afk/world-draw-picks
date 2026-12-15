@@ -305,6 +305,35 @@
   .h2h .d{margin-left:auto;color:var(--muted);font-family:"JetBrains Mono";font-size:10px;white-space:nowrap}
   .dnote{font-size:10px;color:var(--muted);line-height:1.55;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;overflow-wrap:anywhere}
   html.lock,html.lock body{overflow:hidden}
+
+  /* ---------- 내 픽(장바구니) ---------- */
+  .favbtn{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;
+    font-size:13px;line-height:1;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;transition:all .12s}
+  .favbtn .fl{font-size:10.5px;font-weight:700;font-family:Pretendard,sans-serif}
+  .favbtn.on{background:var(--stamp-soft);border-color:var(--stamp);color:var(--stamp)}
+  .dcard .top .favbtn{margin-left:4px;padding:3px 8px;font-size:12px}
+  .mrow .favbtn{padding:6px 8px;font-size:14px;align-self:center;margin-left:2px}
+  .favbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:10px 12px;
+    border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+  .favbar .sum{font-size:12px;font-weight:700;color:var(--ink);margin-right:auto}
+  .favbar .sum span{color:var(--muted);font-weight:500;font-size:11px;margin-left:4px}
+  .favbar .abtn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:Pretendard;
+    font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer}
+  .favbar .abtn.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .favbar .abtn.danger{color:var(--stamp);border-color:var(--stamp-soft);background:var(--stamp-soft)}
+  .fcard{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 13px;margin-bottom:8px;
+    display:flex;flex-direction:column;gap:6px;cursor:pointer}
+  .fcard .fhd{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .fcard .fhd .lg{font-weight:700;color:var(--ink)}
+  .fcard .fhd .tm{margin-left:auto;font-family:"JetBrains Mono";font-size:10.5px}
+  .fcard .fmid{display:flex;align-items:center;gap:10px}
+  .fcard .fteams{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.45}
+  .fcard .fprob{text-align:right;font-family:"Barlow Condensed";font-size:24px;font-weight:600;color:var(--stamp);line-height:1}
+  .fcard .fprob small{font-size:11px;color:var(--muted);display:block;font-family:Pretendard;font-weight:600}
+  .fcard .ffoot{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+  .fcard .ffoot .rm{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+    font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;cursor:pointer}
+  .dtop .favbtn{margin-left:6px;padding:3px 9px;font-size:12px}
 </style>
 </head>
 <body>
@@ -374,6 +403,13 @@
     <div class="shead"><h2>경기 결과</h2><div class="rule"></div><div class="meta" id="resmeta"></div></div>
     <p class="sdesc">끝난 경기 최신순. 무승부 후보였던 경기는 <b>적중·빗나감</b>을 함께 표시합니다(90분 정규시간 스코어).</p>
     <div class="results" id="results"></div>
+  </section>
+
+  <section id="sec-fav" style="display:none">
+    <div class="shead"><h2>내 픽 장바구니</h2><div class="rule"></div><div class="meta" id="favmeta"></div></div>
+    <p class="sdesc">경기 옆 <b>☆</b> 버튼을 눌러 담아 둔 내 픽 목록입니다. 기기·계정별로 자동 저장되고, 경기가 끝나면 <b>결과(적중 여부)</b>도 함께 표시됩니다.</p>
+    <div id="favbar"></div>
+    <div id="favlist"></div>
   </section>
 
   <div class="notes"><ul id="notes"></ul></div>
@@ -527,14 +563,91 @@
   }
   function leagueName(k){ const l=(sum.leagues||[]).find(x=>x.league_key===k); return l ? l.name : k; }
 
+  // ---------------- 내 픽(즐겨찾기 장바구니 · localStorage)
+  const FAV_KEY = 'wdp_my_picks_v1';
+  function loadFavs(){
+    try{ return JSON.parse(localStorage.getItem(FAV_KEY)||'{}') || {}; }catch(_){ return {}; }
+  }
+  function saveFavs(obj){
+    try{ localStorage.setItem(FAV_KEY, JSON.stringify(obj)); }catch(_){}
+  }
+  let FAVS = loadFavs();
+  let clearArmed = false;
+
+  function favCount(){ return Object.keys(FAVS).length; }
+  function isFav(key){ return !!FAVS[key]; }
+  function buildFavItem(key){
+    const m = MATCH[key];
+    const dp = (D.draw_picks||[]).find(x=>x.game_key===key);
+    if(m){
+      const one = ((m.market||{})['1x2'])||{};
+      const md = m.model||{};
+      return {
+        game_key: key,
+        league: leagueName(m.league_key) || m.league_name || m.league || '',
+        home: m.home, away: m.away,
+        home_logo: m.home_logo, away_logo: m.away_logo,
+        home_color: m.home_color, away_color: m.away_color,
+        start_kst: m.start_kst || '',
+        draw_prob: md.draw != null ? md.draw : (dp ? dp.draw_prob : null),
+        draw_odds: (one.draw && one.draw.decimal!=null) ? one.draw.decimal : (md.draw ? +(1/md.draw).toFixed(2) : null),
+        has_market: !!(one.draw && one.draw.decimal!=null),
+        saved_at: new Date().toISOString()
+      };
+    }
+    if(dp){
+      return {
+        game_key: key,
+        league: dp.league_name || dp.league || '',
+        home: dp.home, away: dp.away,
+        home_logo: dp.home_logo, away_logo: dp.away_logo,
+        home_color: dp.home_color, away_color: dp.away_color,
+        start_kst: dp.start_kst || '',
+        draw_prob: dp.draw_prob,
+        draw_odds: decOr(dp.market_odds, decOr(dp.odds_draw, dp.fair_odds)),
+        has_market: dp.market_odds!=null || dp.odds_draw!=null,
+        saved_at: new Date().toISOString()
+      };
+    }
+    return null;
+  }
+  function toggleFav(key){
+    if(FAVS[key]){ delete FAVS[key]; }
+    else{
+      const item = buildFavItem(key);
+      if(item) FAVS[key] = item;
+    }
+    clearArmed = false;
+    saveFavs(FAVS);
+    syncFavButtons();
+    renderTabs();
+    if(S.tab==='fav') renderFavs();
+  }
+  function syncFavButtons(){
+    document.querySelectorAll('[data-fav]').forEach(b=>{
+      const on = isFav(b.dataset.fav);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on?'true':'false');
+      const lbl = b.dataset.favlabel || '';
+      b.innerHTML = (on?'★':'☆') + (lbl ? `<span class="fl">${on?'담김':lbl}</span>` : '');
+    });
+  }
+  function favBtn(key, label=''){
+    const on = isFav(key);
+    return `<button class="favbtn${on?' on':''}" type="button" data-fav="${esc(key)}" data-favlabel="${esc(label)}" aria-pressed="${on?'true':'false'}" aria-label="내 픽 담기">${on?'★':'☆'}${label?`<span class="fl">${on?'담김':label}</span>`:''}</button>`;
+  }
+
   // ---------------- tabs
-  const TABS = [
-    ['draw','무승부 픽',(D.draw_picks||[]).length],
-    ['all','전 경기',(D.matches||[]).length],
-    ['results','경기 결과',(D.recent_results||[]).length]
-  ];
+  function getTabs(){
+    return [
+      ['draw','무승부 픽',(D.draw_picks||[]).length],
+      ['all','전 경기',(D.matches||[]).length],
+      ['fav','★ 내 픽',favCount()],
+      ['results','경기 결과',(D.recent_results||[]).length]
+    ];
+  }
   function renderTabs(){
-    $('#tabs').innerHTML = TABS.map(([k,label,n])=>{
+    $('#tabs').innerHTML = getTabs().map(([k,label,n])=>{
       const on = S.tab===k?' on':'';
       return `<button class="tab${on}" data-tab="${k}" type="button">${label}<span class="c">${n}</span></button>`;
     }).join('');
@@ -573,6 +686,7 @@
         <span class="rank">${d.rank}</span>
         <span class="lg">${esc(d.league_name||d.league)}</span>
         <span class="when">${when(d.start_kst)}</span>
+        ${favBtn(d.game_key, '담기')}
       </div>
       <div class="teams">
         <div class="t1">${badge(d.home_logo,22,d.home,d.home_color)}${rankPill(d.home_rank,d.home_rank_of)}<span class="nm">${esc(d.home)}</span></div>
@@ -671,6 +785,7 @@
         <div class="line3"><span>승 <b>${price('home', md.home_win)}</b></span><span class="d">무 <b>${price('draw', md.draw)}</b></span><span>패 <b>${price('away', md.away_win)}</b></span><span class="src${mk?'':' fair'}">${mk?'시장':'공정'}</span></div>
       </div>
       <div class="dp">${pct(m.model&&m.model.draw,0)}<small>무승부</small></div>
+      ${favBtn(m.game_key)}
     </div>`;
   }
   function renderAll(){
@@ -908,7 +1023,8 @@
     const out = [];
     out.push(`<div class="dtop"><span class="dchip">${esc(m.league_name||m.league)}</span>
       <span>${esc(m.area==='uefa'?'UEFA':(m.country||''))}</span>
-      <span class="dtime">${when(m.start_kst)} KST</span></div>
+      <span class="dtime">${when(m.start_kst)} KST</span>
+      ${favBtn(m.game_key, '담기')}</div>
       <div class="dmatch">${teamLine(m.home,m.home_logo,28,m.home_color)}<span class="vs">vs</span>${teamLine(m.away,m.away_logo,28,m.away_color)}</div>
       <div class="dsub">${esc(m.venue||'홈구장')} · 90분 정규시간 기준</div>`);
 
@@ -983,6 +1099,12 @@
     if(e.key==='Escape' && SHEET.classList.contains('on')) closeSheet();
   });
   document.addEventListener('click', (e)=>{
+    const fb = e.target.closest('[data-fav]');
+    if(fb){
+      e.stopPropagation();
+      toggleFav(fb.dataset.fav);
+      return;
+    }
     const el = e.target.closest('[data-key]');
     if(!el) return;
     const key = el.getAttribute('data-key');
@@ -996,12 +1118,76 @@
     if(MATCH[key]){ e.preventDefault(); openSheet(key); }
   });
 
+  // ---------------- 내 픽 장바구니 렌더링
+  function renderFavs(){
+    const list = Object.values(FAVS).sort((a,b)=>(a.start_kst||'').localeCompare(b.start_kst||''));
+    $('#favmeta').textContent = `${list.length}경기`;
+    if(!list.length){
+      $('#favbar').innerHTML = '';
+      $('#favlist').innerHTML = `<div class="empty">아직 담아 둔 픽이 없어요.<br><b>무승부 픽</b>이나 <b>전 경기</b>에서 <b>☆</b> 버튼을 누르면 장바구니처럼 여기에 모입니다.</div>`;
+      return;
+    }
+    const resMap = {};
+    (D.recent_results||[]).forEach(r=>{ if(r.game_key) resMap[r.game_key]=r; });
+    let hit = 0, miss = 0, wait = 0;
+    list.forEach(it=>{
+      const r = resMap[it.game_key];
+      if(r && r.home_score!=null && r.away_score!=null){
+        if(r.home_score===r.away_score) hit++; else miss++;
+      } else wait++;
+    });
+    const statTxt = (hit+miss)>0 ? `적중 ${hit} · 빗나감 ${miss} · 대기 ${wait}` : `경기 대기 ${wait}건`;
+    $('#favbar').innerHTML = `<div class="favbar">
+      <div class="sum">총 ${list.length}경기<span>${statTxt}</span></div>
+      <button class="abtn pri" type="button" id="favCopyBtn">📋 목록 복사</button>
+      <button class="abtn danger" type="button" id="favClearBtn">${clearArmed?'정말 비울까요? (다시 탭)':'🗑 전체 비우기'}</button>
+    </div>`;
+
+    $('#favlist').innerHTML = list.map(it=>{
+      const live = MATCH[it.game_key];
+      const r = resMap[it.game_key];
+      const p = live && live.model ? live.model.draw : it.draw_prob;
+      const odds = it.draw_odds ? `무 ${dec(it.draw_odds)}${it.has_market?'(시장)':'(공정)'}` : '';
+      let badgeHtml = '<span class="vb draw">경기 대기</span>';
+      if(r && r.home_score!=null && r.away_score!=null){
+        const dr = r.home_score===r.away_score;
+        badgeHtml = `<span class="vb ${dr?'win':'lose'}">${r.home_score}:${r.away_score} ${dr?'무승부 적중':'빗나감'}</span>`;
+      }
+      return `<div class="fcard" data-key="${esc(it.game_key)}" role="button" tabindex="0">
+        <div class="fhd"><span class="lg">${esc(it.league)}</span><span class="tm">${when(it.start_kst)}</span></div>
+        <div class="fmid">
+          <div class="fteams">${esc(it.home)} vs ${esc(it.away)}</div>
+          <div class="fprob">${p!=null?pct(p,1)+'%':'–'}<small>무승부 확률</small></div>
+        </div>
+        <div class="ffoot">
+          ${badgeHtml}
+          <span>${esc(odds)}</span>
+          <button class="rm" type="button" data-fav="${esc(it.game_key)}">✕ 빼기</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    const copyBtn = document.getElementById('favCopyBtn');
+    if(copyBtn) copyBtn.onclick = ()=>{
+      const txt = list.map((it,i)=>`${i+1}. [${it.league}] ${it.home} vs ${it.away} (${when(it.start_kst)}) · 무승부 ${it.draw_prob!=null?pct(it.draw_prob,1)+'%':'–'}${it.draw_odds?' · 무 '+dec(it.draw_odds):''}`).join('\n');
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(()=>{ copyBtn.textContent='✓ 복사됨'; setTimeout(()=>copyBtn.textContent='📋 목록 복사',1500); });
+      }
+    };
+    const clrBtn = document.getElementById('favClearBtn');
+    if(clrBtn) clrBtn.onclick = ()=>{
+      if(!clearArmed){ clearArmed = true; renderFavs(); return; }
+      FAVS = {}; clearArmed = false; saveFavs(FAVS); syncFavButtons(); renderTabs(); renderFavs();
+    };
+  }
+
   // ---------------- render
-  const SEC = { draw:'#sec-draw', all:'#sec-all', results:'#sec-results' };
+  const SEC = { draw:'#sec-draw', all:'#sec-all', fav:'#sec-fav', results:'#sec-results' };
   function render(){
     Object.entries(SEC).forEach(([k,sel])=>{ const el=$(sel); el.style.display = S.tab===k ? '' : 'none'; });
     if(S.tab==='draw') renderDraws();
     if(S.tab==='all') renderAll();
+    if(S.tab==='fav') renderFavs();
     if(S.tab==='results') renderResults();
   }
 
